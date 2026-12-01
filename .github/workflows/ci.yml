@@ -1,10 +1,13 @@
-name: CI
+name: CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   testes:
@@ -32,3 +35,43 @@ jobs:
 
       - name: Executar testes unitários
         run: pytest tests/ -v
+
+  smells:
+    name: Detectar code smells (God Class)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Detectar God Class
+        run: python tools/detectar_god_class.py src --saida ocorrencias.json
+
+      - name: Criar issues para as ocorrências
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tools/criar_issues_smells.sh ocorrencias.json
+
+  deploy:
+    name: Deploy em produção
+    runs-on: ubuntu-latest
+    needs: testes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disparar deploy no Render
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::error::Secret RENDER_DEPLOY_HOOK_URL não configurado"
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$RENDER_DEPLOY_HOOK_URL"
