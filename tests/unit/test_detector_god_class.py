@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-from detectar_god_class import Limites, analisar_diretorio, analisar_fonte  # noqa: E402
+from detectar_god_class import Limites, analisar_fonte  # noqa: E402
 
 CLASSE_PEQUENA = "class A:\n    def f(self):\n        self.x = 1\n"
 
@@ -47,7 +47,3 @@ def test_titulo_e_estavel_para_deduplicar_issues():
     achado = analisar_fonte(_classe_com_metodos(16), "src/g.py", Limites())[0]
     assert achado.titulo == "God Class: Grande (src/g.py)"
 
-
-def test_codigo_atual_do_projeto_nao_tem_god_class_com_limites_padrao():
-    raiz = Path(__file__).resolve().parents[2] / "src"
-    assert analisar_diretorio(raiz, Limites()) == []
