@@ -27,26 +27,26 @@ def test_rf13_filtra_falhas_e_entregues(historico):
 
 
 def test_rf14_totais_por_canal(historico):
-    assert historico.total() == 3
-    assert historico.total_por_canal() == {"discord": 2, "email": 1}
-    assert historico.canal_mais_usado() == "discord"
+    assert historico.estatisticas().total() == 3
+    assert historico.estatisticas().total_por_canal() == {"discord": 2, "email": 1}
+    assert historico.estatisticas().canal_mais_usado() == "discord"
 
 
 def test_rf14_taxa_de_sucesso_e_latencias(historico):
-    assert historico.taxa_sucesso() == pytest.approx(2 / 3)
-    assert historico.latencia_media() == pytest.approx(20.0)
-    assert historico.latencia_maxima() == 30.0
+    assert historico.estatisticas().taxa_sucesso() == pytest.approx(2 / 3)
+    assert historico.estatisticas().latencia_media() == pytest.approx(20.0)
+    assert historico.estatisticas().latencia_maxima() == 30.0
 
 
 def test_rf14_historico_vazio():
     vazio = GerenciadorHistorico(RepositorioTentativasEmMemoria())
-    assert vazio.taxa_sucesso() == 0.0
-    assert vazio.latencia_media() == 0.0
-    assert vazio.canal_mais_usado() is None
+    assert vazio.estatisticas().taxa_sucesso() == 0.0
+    assert vazio.estatisticas().latencia_media() == 0.0
+    assert vazio.estatisticas().canal_mais_usado() is None
 
 
 def test_rf13_exporta_csv_com_cabecalho(historico):
-    linhas = historico.exportar_csv().strip().splitlines()
+    linhas = historico.exportador().csv().strip().splitlines()
     assert linhas[0] == "id,canal,destino,status,latencia_ms,erro"
     assert len(linhas) == 4
     assert "timeout" in linhas[3]
