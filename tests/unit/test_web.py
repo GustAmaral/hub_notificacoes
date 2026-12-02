@@ -54,3 +54,13 @@ def test_painel_tem_login_com_token_e_botao_sair():
     js = _run(_get("/painel/login.js")).text
     assert "/estatisticas" in js and "X-Admin-Token" in js
     assert "sessionStorage" in _run(_get("/painel/app.js")).text
+
+
+def test_tela_enviar_tem_formulario_completo():
+    html = _run(_get("/painel/")).text
+    for campo in ("enviar-canal", "enviar-tipo", "enviar-destino", "enviar-conteudo", "enviar-chave", "enviar-resultado"):
+        assert f'id="{campo}"' in html
+    assert 'value="discord"' in html and 'value="email"' in html
+
+    js = _run(_get("/painel/enviar.js")).text
+    assert '"/notificacoes"' in js and '"X-API-Key"' in js

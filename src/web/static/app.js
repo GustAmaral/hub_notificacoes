@@ -24,7 +24,7 @@ const Painel = (() => {
       atualizarSessao();
     },
     sair(motivo) {
-      window.sessionStorage.removeItem(CHAVE_TOKEN);
+      window.sessionStorage.clear(); // token e chave de API lembrada no envio
       atualizarSessao(motivo);
     },
     aoDeslogar(callback) {
@@ -74,6 +74,28 @@ const Painel = (() => {
     ganchos[nome]?.aoAbrir?.();
   }
 
+  // --- erros da API ---
+
+  const TRADUCOES = {
+    "Field required": "campo obrigatório",
+    "Input should be a valid string": "deve ser um texto",
+  };
+
+  /* Converte o `detail` de um erro da API em frases legíveis. O FastAPI
+   * devolve texto (erros do Hub) ou uma lista de {loc, msg} (validação). */
+  function mensagensDeErro(corpo) {
+    const detalhe = corpo && corpo.detail;
+    if (typeof detalhe === "string") return [detalhe];
+    if (Array.isArray(detalhe)) {
+      return detalhe.map((item) => {
+        const campo = (item.loc || []).filter((parte) => parte !== "body").join(".");
+        const texto = TRADUCOES[item.msg] || item.msg;
+        return campo ? `${campo}: ${texto}` : texto;
+      });
+    }
+    return [];
+  }
+
   // --- rodapé ---
 
   async function carregarVersao() {
@@ -100,5 +122,5 @@ const Painel = (() => {
 
   document.addEventListener("DOMContentLoaded", iniciar);
 
-  return { registrarTela, abrirTela, sessao };
+  return { registrarTela, abrirTela, sessao, mensagensDeErro };
 })();
