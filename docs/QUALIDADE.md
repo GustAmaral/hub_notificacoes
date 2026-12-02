@@ -39,8 +39,10 @@ mantê-las em faixas saudáveis:
 
 ## 3. Estratégia de testes (XP/TDD do F3)
 
-- **Testes unitários** com `pytest`, rápidos e sem rede real.
-- **Dublês de teste**: `AdapterFalso` simula sucesso e falha de provedores externos.
+- **Testes unitários** com `pytest`, rápidos e sem rede real: uma fixture automática do
+  `tests/conftest.py` faz o transporte HTTP real do httpx falhar em qualquer teste.
+- **Dublês de teste**: `AdapterFalso` simula sucesso e falha de provedores externos, e
+  `httpx.MockTransport` simula as respostas do Discord (2xx, 429, 5xx, timeout).
 - **Rastreabilidade**: cada arquivo de teste indica o requisito que valida (RF01–RF06, RNF05),
   e os testes levam o ID do requisito no nome/docstring, conforme GRE3 do F3.
 - **CI**: workflow do GitHub Actions executa a suíte em Python 3.10, 3.11 e 3.12.
@@ -59,9 +61,10 @@ mantê-las em faixas saudáveis:
 
 ## 4. Decisões de projeto relevantes
 
-1. **Adaptadores com envio simulado.** No MVP os provedores não são chamados na rede. Isso mantém
-   os testes determinísticos e rápidos; a integração real (httpx/SMTP) pode ser adicionada dentro
-   de `enviar()` sem alterar o núcleo.
+1. **Discord real, e-mail simulado.** O `DiscordAdapter` envia com `httpx` (timeout de 5 s); fora de
+   2xx, timeout ou erro de rede levantam `EntregaFalhouErro`, e o caso de uso registra o motivo na
+   tentativa sem mudar o núcleo. A mensagem de erro nunca inclui a URL do webhook. O e-mail continua
+   simulado até a tarefa B8.
 2. **Repositório em memória.** Suficiente para o MVP; a interface `RepositorioTentativas` permite
    trocar por persistência real sem impacto no caso de uso.
 3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.

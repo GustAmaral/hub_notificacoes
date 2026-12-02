@@ -21,3 +21,7 @@ class CanalNaoPermitidoErro(HubNotificacoesErro):
 
 class CanalNaoSuportadoErro(HubNotificacoesErro):
     """Canal não possui adaptador implementado no Hub (RF03)."""
+
+
+class EntregaFalhouErro(HubNotificacoesErro):
+    """Provedor externo recusou a mensagem ou não respondeu a tempo (RF05)."""

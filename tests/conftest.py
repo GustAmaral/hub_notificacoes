@@ -1,5 +1,6 @@
 """Fixtures compartilhadas para a suíte de testes unitários."""
 
+import httpx
 import pytest
 
 from src.domain.value_objects import Email, Canal, APIKey, Conteudo
@@ -15,6 +16,20 @@ from src.adapters.base import CanalAdapter
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import EmailAdapter
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+
+
+@pytest.fixture(autouse=True)
+def _sem_rede(monkeypatch):
+    """Impede que qualquer teste chame a rede de verdade.
+
+    O transporte HTTP real do httpx passa a falhar como erro de conexão;
+    httpx.MockTransport e o ASGITransport dos testes da API não são afetados.
+    """
+
+    def bloquear(_transporte, request):
+        raise httpx.ConnectError("rede bloqueada nos testes", request=request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", bloquear)
 
 
 @pytest.fixture

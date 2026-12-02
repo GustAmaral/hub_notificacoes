@@ -26,5 +26,7 @@ class CanalAdapter(ABC):
     def enviar(self, mensagem_formatada: str, destino: str) -> bool:
         """Envia a mensagem já formatada ao provedor externo.
 
-        Retorna True quando a entrega teve sucesso, False caso contrário.
+        Retorna True quando a entrega teve sucesso. Na falha, pode retornar
+        False ou levantar uma exceção cuja mensagem explica o motivo; o caso
+        de uso registra a tentativa como falha nos dois casos (RF06).
         """
