@@ -8,6 +8,7 @@ HTTP. Não contém regras de negócio (evita Feature Envy e God Class).
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Optional
 
@@ -17,7 +18,7 @@ from pydantic import BaseModel
 
 from src.api import rotas_admin, rotas_sistema
 from src.application.caso_uso import EnviarNotificacao
-from src.application.dto import EntradaNotificacao, SaidaNotificacao
+from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import (
     ChaveInvalidaErro,
     PayloadIncompletoErro,
@@ -29,6 +30,13 @@ from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMem
 
 
 DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
+
+# Erros de domínio que viram resposta HTTP (os demais sobem como 500).
+STATUS_POR_ERRO = {
+    ChaveInvalidaErro: 401,
+    PayloadIncompletoErro: 422,
+    CanalNaoSuportadoErro: 400,
+}
 
 
 class NotificacaoRequest(BaseModel):
@@ -85,36 +93,12 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
         summary="Envia uma notificação para um canal de destino",
     )
     async def enviar_notificacao(request: NotificacaoRequest) -> NotificacaoResponse:
-        entrada = EntradaNotificacao(
-            api_key=request.api_key,
-            canal=request.canal,
-            destino=request.destino,
-            conteudo=request.conteudo,
-            tipo=request.tipo,
-        )
+        entrada = EntradaNotificacao(**request.model_dump())
         try:
             saida = caso_uso.executar(entrada)
-        except ChaveInvalidaErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=str(exc),
-            ) from exc
-        except PayloadIncompletoErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=str(exc),
-            ) from exc
-        except CanalNaoSuportadoErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
-            ) from exc
-
-        return NotificacaoResponse(
-            status=saida.status,
-            mensagem=saida.mensagem,
-            notificacao_id=saida.notificacao_id,
-        )
+        except tuple(STATUS_POR_ERRO) as exc:
+            raise HTTPException(STATUS_POR_ERRO[type(exc)], detail=str(exc)) from exc
+        return NotificacaoResponse(**asdict(saida))
 
     app.mount("/painel", StaticFiles(directory=DIRETORIO_PAINEL, html=True), name="painel")
     return app

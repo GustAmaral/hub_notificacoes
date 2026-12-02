@@ -94,6 +94,20 @@ class TestAPIEnvio:
 
         assert resposta.status_code == 422
 
+    def test_destino_em_branco_retorna_422_com_motivo(self, adapter_falso_sucesso):
+        app = _montar_app(adapter_falso_sucesso)
+        payload = {
+            "api_key": "chave-valida",
+            "canal": "discord",
+            "destino": "   ",
+            "conteudo": "Olá",
+            "tipo": "alerta",
+        }
+        resposta = _run(_post(app, payload))
+
+        assert resposta.status_code == 422
+        assert "destino" in resposta.json()["detail"]
+
     def test_adaptador_falha_retorna_202_com_status_de_falha(
         self, adapter_falso_falha
     ):
