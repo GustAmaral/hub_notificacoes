@@ -1,9 +1,13 @@
-"""Testes do painel web estático servido em /painel (B1).
+"""Testes do painel web estático servido em /painel (B1 a B7).
 
-Rastreabilidade: RNF06 (usabilidade) e demonstração do deploy (versão no rodapé).
+Rastreabilidade: RNF06 (usabilidade), RF13/RF14 (telas de consulta) e
+demonstração do deploy (versão no rodapé). O roteiro manual de ponta a
+ponta fica em docs/DEMO_CHECKLIST.md.
 """
 
 import asyncio
+import re
+from pathlib import Path
 
 from httpx import ASGITransport, AsyncClient
 
@@ -96,3 +100,29 @@ def test_painel_trata_carregando_erro_de_rede_e_401():
     for tela in ("historico.js", "estatisticas.js"):
         js = _run(_get(f"/painel/{tela}")).text
         assert '"carregando"' in js and '"erro"' in js and "Sem conexão com a API." in js
+
+
+def test_painel_responde_200_com_os_elementos_principais():
+    resposta = _run(_get("/painel/"))
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/html")
+    html = resposta.text
+    for elemento in ("form-login", "topo-acoes", "botao-sair", "versao",
+                     "tela-enviar", "tela-historico", "tela-estatisticas"):
+        assert f'id="{elemento}"' in html, elemento
+
+
+def test_todo_arquivo_referenciado_pelo_painel_existe():
+    html = _run(_get("/painel/")).text
+    arquivos = re.findall(r'(?:src|href)="([\w-]+\.(?:js|css))"', html)
+    assert len(arquivos) >= 6
+    for arquivo in arquivos:
+        assert _run(_get(f"/painel/{arquivo}")).status_code == 200, arquivo
+
+
+def test_checklist_da_demo_cobre_os_quatro_fluxos():
+    checklist = Path(__file__).resolve().parents[2] / "docs" / "DEMO_CHECKLIST.md"
+    texto = checklist.read_text(encoding="utf-8")
+    for fluxo in ("## 1. Login", "## 2. Envio", "## 3. Histórico", "## 4. Estatísticas"):
+        assert fluxo in texto
+
