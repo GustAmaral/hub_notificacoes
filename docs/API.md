@@ -100,5 +100,28 @@ O `202` só confirma o aceite (chave, payload e canal válidos). A chamada ao pr
 resposta, em segundo plano (A3), e o resultado (`entregue` ou `falhou`) aparece em `/historico`.
 Uma falha do provedor não muda o `202`.
 
+### Aplicações: `/aplicacoes` (#69, RF10, UC02)
+Todas exigem a sessão do administrador (cookie `hub_sessao`); sem ela, `401`.
+Os dados ficam em memória por enquanto e somem a cada reinício do servidor.
+
+| Método e caminho | Corpo | Resposta |
+|---|---|---|
+| `GET /aplicacoes?busca=&status=ativa\|inativa&pagina=1&por_pagina=20` | — | `200` página (abaixo) |
+| `GET /aplicacoes/{id}` | — | `200` aplicação; `404` |
+| `POST /aplicacoes` | `{"nome", "descricao"?, "ativa"?}` | `201` aplicação; `409` nome já existe; `422` |
+| `PUT /aplicacoes/{id}` | `{"nome", "descricao"?, "ativa"?}` | `200` aplicação; `404`; `409`; `422` |
+| `POST /aplicacoes/{id}/ativar` | — | `200` aplicação; `404` |
+| `POST /aplicacoes/{id}/desativar` | — | `200` aplicação; `404` |
+
+Aplicação: `{"id", "nome", "descricao", "ativa", "criada_em", "chaves_ativas"}`.
+Página: `{"itens": [aplicação...], "total", "pagina", "por_pagina"}`, em ordem alfabética.
+
+- `busca` procura um trecho do nome sem diferenciar maiúsculas; `por_pagina` vai de 1 a 100.
+- O nome é obrigatório (até 80 caracteres, espaços extras removidos) e único sem diferenciar
+  maiúsculas; a descrição tem até 500 caracteres. `ativa` vale `true` se for omitido.
+- `chaves_ativas` conta as chaves não revogadas e dentro da validade.
+- Desativar a aplicação faz todas as suas chaves deixarem de autenticar, sem revogá-las: reativar
+  a aplicação as libera de novo. Revogar uma chave é definitivo (RN06).
+
 ### `/painel/`
 Painel web estático (`src/web/static`), de responsabilidade do front-end.

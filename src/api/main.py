@@ -15,12 +15,13 @@ from typing import Optional
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from src.api import rotas_admin, rotas_auth, rotas_notificacoes, rotas_sistema
+from src.api import rotas_admin, rotas_aplicacoes, rotas_auth, rotas_notificacoes, rotas_sistema
 from src.api.autenticacao import carregar_chaves_api
 from src.api.rotas_notificacoes import NotificacaoRequest, NotificacaoResponse
 from src.application.administradores import garantir_primeiro_administrador
 from src.application.caso_uso import EnviarNotificacao
 from src.application.gerenciador_historico import GerenciadorHistorico
+from src.application.gestao_aplicacoes import GestaoAplicacoes
 from src.application.login import LimitadorTentativasLogin, ServicoLogin
 from src.application.sessoes import GerenciadorSessoes, carregar_segredo
 from src.adapters.discord_adapter import DiscordAdapter
@@ -30,6 +31,8 @@ from src.infrastructure.repositorio_administradores import (
     RepositorioAdministradores,
     RepositorioAdministradoresEmMemoria,
 )
+from src.infrastructure.repositorio_api_keys import RepositorioApiKeysEmMemoria
+from src.infrastructure.repositorio_aplicacoes import RepositorioAplicacoesEmMemoria
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
@@ -67,6 +70,19 @@ def _montar_autenticacao(app: FastAPI, administradores: Optional[RepositorioAdmi
     app.include_router(rotas_auth.router)
 
 
+def _montar_cadastros(app: FastAPI) -> None:
+    """Aplicações e API Keys (#69, #72).
+
+    Os repositórios ficam em `app.state` para que o cadastro, a geração de
+    chaves e a autenticação do envio (#73) leiam as mesmas instâncias.
+    Em memória até existir a versão em banco.
+    """
+    app.state.aplicacoes = RepositorioAplicacoesEmMemoria()
+    app.state.api_keys = RepositorioApiKeysEmMemoria()
+    app.state.gestao_aplicacoes = GestaoAplicacoes(app.state.aplicacoes, app.state.api_keys)
+    app.include_router(rotas_aplicacoes.router)
+
+
 def criar_app(
     caso_uso: Optional[EnviarNotificacao] = None,
     repositorio: Optional[RepositorioTentativas] = None,
@@ -89,6 +105,7 @@ def criar_app(
     app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
     app.state.historico = GerenciadorHistorico(repositorio)
     _montar_autenticacao(app, administradores)
+    _montar_cadastros(app)
     for rotas in (rotas_sistema, rotas_admin, rotas_notificacoes):
         app.include_router(rotas.router)
     app.mount("/painel", StaticFiles(directory=DIRETORIO_PAINEL, html=True), name="painel")

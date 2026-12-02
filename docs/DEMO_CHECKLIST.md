@@ -23,9 +23,9 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
-| 1.1 | Abrir `https://<app>.onrender.com/painel` | Redireciona para `/painel/` e mostra só o cartão "Hub Unificado / Acesso do administrador" (E01); o rodapé mostra `Versão 0.1.0 · <commit>` | [ ] |
-| 1.2 | Entrar com a senha errada | "Credenciais inválidas."; o campo de senha é limpo e continua no login | [ ] |
-| 1.3 | Entrar com `ADMIN_EMAIL` e `ADMIN_PASSWORD` | Abre a aba **Enviar**; a barra escura mostra as abas e `e-mail | Sair` | [ ] |
+| 1.1 | Abrir `https://<app>.onrender.com/painel` | Redireciona para `/painel/` e mostra só "Entrar no painel"; o rodapé mostra `Versão 0.1.0 · <commit>` | [ ] |
+| 1.2 | Entrar com um token errado | "Token inválido. Confira o valor informado."; continua no login | [ ] |
+| 1.3 | Entrar com o `ADMIN_TOKEN` correto | Abre a aba **Enviar**, com as abas e o botão **Sair** no topo | [ ] |
 | 1.4 | Recarregar a página | Continua logado na mesma aba | [ ] |
 
 ## 2. Envio
