@@ -29,12 +29,12 @@ from src.application.sessoes import GerenciadorSessoes, carregar_segredo
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import ConfigSmtp, EmailAdapter
 from src.infrastructure.banco import criar_engine
-from src.infrastructure.repositorio_administradores import (
-    RepositorioAdministradores,
-    RepositorioAdministradoresEmMemoria,
+from src.infrastructure.repositorio_administradores import RepositorioAdministradores
+from src.infrastructure.repositorio_cadastros_sql import (
+    RepositorioAdministradoresSql,
+    RepositorioApiKeysSql,
+    RepositorioAplicacoesSql,
 )
-from src.infrastructure.repositorio_api_keys import RepositorioApiKeysEmMemoria
-from src.infrastructure.repositorio_aplicacoes import RepositorioAplicacoesEmMemoria
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
@@ -42,6 +42,8 @@ __all__ = ["app", "criar_app", "NotificacaoRequest", "NotificacaoResponse"]
 
 
 DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
+TITULO = "Hub Unificado de Notificações"
+DESCRICAO = "API/Middleware de envio de notificações para múltiplos canais"
 
 
 def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotificacao:
@@ -55,15 +57,10 @@ def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotifica
     )
 
 
-def _criar_repositorio_padrao() -> RepositorioTentativas:
-    """Banco de `DATABASE_URL` (PostgreSQL no Render) ou o SQLite local `hub.db`."""
-    return RepositorioTentativasSql(criar_engine(os.environ.get("DATABASE_URL")))
-
-
 def _montar_autenticacao(app: FastAPI, administradores: Optional[RepositorioAdministradores]) -> None:
-    """Administradores, sessões e login do painel (#65, #66)."""
+    """Administradores, sessões e login do painel (#65, #66), no banco do app (#113)."""
     if administradores is None:
-        administradores = RepositorioAdministradoresEmMemoria()
+        administradores = RepositorioAdministradoresSql(app.state.engine)
     garantir_primeiro_administrador(administradores)
     app.state.administradores = administradores
     app.state.sessoes = GerenciadorSessoes(carregar_segredo())
@@ -76,11 +73,11 @@ def _montar_cadastros(app: FastAPI, autenticador: Optional[AutenticadorDeChaves]
 
     Os repositórios ficam em `app.state` para que o cadastro, a geração de
     chaves e a autenticação do envio leiam as mesmas instâncias: uma chave
-    gerada no painel autentica o POST /notificacoes. Em memória até existir
-    a versão em banco.
+    gerada no painel autentica o POST /notificacoes. Ficam no banco do app,
+    então sobrevivem a reinícios e deploys (#113).
     """
-    app.state.aplicacoes = RepositorioAplicacoesEmMemoria()
-    app.state.api_keys = RepositorioApiKeysEmMemoria()
+    app.state.aplicacoes = RepositorioAplicacoesSql(app.state.engine)
+    app.state.api_keys = RepositorioApiKeysSql(app.state.engine)
     app.state.gestao_aplicacoes = GestaoAplicacoes(app.state.aplicacoes, app.state.api_keys)
     app.state.gestao_api_keys = GestaoApiKeys(app.state.api_keys, app.state.aplicacoes)
     app.state.autenticador = autenticador or AutenticadorDeChaves(
@@ -103,13 +100,10 @@ def criar_app(
     concreta. O envio e as consultas de histórico usam o mesmo
     repositório; ao injetar `caso_uso`, passe também o repositório dele.
     """
-    app = FastAPI(
-        title="Hub Unificado de Notificações",
-        description="API/Middleware de envio de notificações para múltiplos canais",
-        version="0.1.0",
-    )
-
-    repositorio = repositorio if repositorio is not None else _criar_repositorio_padrao()
+    app = FastAPI(title=TITULO, description=DESCRICAO, version=rotas_sistema.VERSAO_APP)
+    # Um só banco para tudo: `DATABASE_URL` (PostgreSQL no Render) ou o SQLite local `hub.db`.
+    app.state.engine = criar_engine(os.environ.get("DATABASE_URL"))
+    repositorio = repositorio if repositorio is not None else RepositorioTentativasSql(app.state.engine)
     app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
     app.state.historico = GerenciadorHistorico(repositorio)
     _montar_autenticacao(app, administradores)

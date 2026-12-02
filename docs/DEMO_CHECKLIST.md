@@ -11,8 +11,8 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 
 - [ ] No Render, as variáveis estão definidas: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SECRET_KEY` e
       `DISCORD_WEBHOOK_URL` (ver `docs/API.md`). Com a `SECRET_KEY` fixa, a sessão sobrevive ao redeploy.
-- [ ] Depois do último deploy, cadastrar a aplicação e gerar uma API Key na aba **API Keys** do painel:
-      aplicações e chaves ficam em memória e somem a cada deploy.
+- [ ] Existe ao menos uma aplicação ativa com uma API Key ativa na aba **API Keys**. Aplicações e chaves
+      ficam no banco e sobrevivem ao deploy (#113); a chave em claro só aparece ao ser gerada.
 - [ ] O último deploy terminou e `https://<app>.onrender.com/health` responde `{"status": "ok"}`.
 - [ ] `https://<app>.onrender.com/versao` mostra o commit esperado, o mesmo do último merge na `main`.
 - [ ] No Render, o serviço tem `DATABASE_URL` com a **Internal Database URL** do banco

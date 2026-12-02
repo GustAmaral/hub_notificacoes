@@ -97,7 +97,8 @@ mantê-las em faixas saudáveis:
    política (403, RN02) e excesso do limite por minuto (429 com `Retry-After`), e registra o último uso.
    Ele lê os mesmos repositórios (`app.state.api_keys` e `app.state.aplicacoes`) em que o painel cadastra
    aplicações e gera chaves (#69, #72). Nenhuma chave fica no código nem em variável de ambiente.
-   Aplicações e chaves ainda ficam em memória e somem a cada deploy.
+   Aplicações, chaves e administradores ficam no mesmo banco das tentativas (`repositorio_cadastros_sql.py`,
+   #113), com os mesmos testes de contrato das versões em memória.
 4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida e cria a
    notificação sem rede, e `entregar` chama o provedor e registra a tentativa. O endpoint responde 202
    logo depois de `aceitar` e agenda `entregar` em `BackgroundTasks`. As tarefas rodam no mesmo
