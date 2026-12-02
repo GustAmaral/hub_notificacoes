@@ -12,20 +12,18 @@
   <script src="estatisticas.js" defer></script>
 </head>
 <body>
-  <header class="topo">
+  <header class="topo" id="topo" hidden>
     <div class="topo-conteudo">
-      <div class="marca">
-        <span class="marca-icone" aria-hidden="true">◆</span>
-        <span class="marca-nome">Hub Unificado</span>
-        <span class="marca-sub">Painel de notificações</span>
-      </div>
-      <div class="topo-acoes" id="topo-acoes" hidden>
-        <nav class="abas" role="tablist" aria-label="Seções do painel">
-          <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
-          <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
-          <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
-        </nav>
-        <button type="button" class="botao botao-discreto" id="botao-sair">Sair</button>
+      <span class="marca-nome">Hub Unificado</span>
+      <nav class="abas" role="tablist" aria-label="Seções do painel">
+        <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
+        <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
+        <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
+      </nav>
+      <div class="usuario">
+        <span id="usuario-atual" title="Administrador logado"></span>
+        <span class="usuario-separador" aria-hidden="true">|</span>
+        <button type="button" class="link-sair" id="botao-sair">Sair</button>
       </div>
     </div>
   </header>
@@ -33,13 +31,17 @@
   <main class="conteudo">
     <section class="tela-login" id="tela-login" hidden>
       <form class="cartao login" id="form-login" novalidate>
-        <h1>Entrar no painel</h1>
-        <p class="tela-descricao">Informe o token de acesso do administrador.</p>
+        <h1 class="login-titulo">Hub Unificado</h1>
+        <p class="login-subtitulo">Acesso do administrador</p>
         <label class="campo">
-          <span class="campo-rotulo">Token de administrador</span>
-          <input type="password" id="login-token" name="token" autocomplete="current-password" required>
+          <span class="campo-rotulo">E-mail</span>
+          <input type="email" id="login-email" name="email" autocomplete="username" placeholder="admin@empresa.com" required>
         </label>
-        <p class="aviso aviso-erro" id="login-erro" role="alert" hidden></p>
+        <label class="campo">
+          <span class="campo-rotulo">Senha</span>
+          <input type="password" id="login-senha" name="senha" autocomplete="current-password" required>
+        </label>
+        <p class="login-erro" id="login-erro" role="alert" hidden></p>
         <button type="submit" class="botao botao-primario" id="login-entrar">Entrar</button>
       </form>
     </section>

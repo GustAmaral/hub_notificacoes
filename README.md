@@ -15,7 +15,7 @@ Reduzir acoplamento e duplicação de código nas integrações diretas com prov
 - Roteamento para o adaptador do canal (Strategy): **Discord** (envio real com `httpx`) e **E-mail** (SMTP real com `smtplib` quando configurado; simulado sem configuração)
 - Registro de cada tentativa (status, latência e erro)
 - `GET /historico` e `GET /estatisticas`, protegidos pela sessão do administrador (`POST /auth/login`), com o destino sempre mascarado
-- Painel web em `/painel`: login com o token de administrador, envio, histórico com atualização automática e estatísticas
+- Painel web em `/painel`: login com e-mail e senha (E01), envio, histórico com atualização automática e estatísticas
 - `GET /health` e `GET /versao` (o commit em produção aparece no rodapé do painel)
 
 Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e API Keys (RF10–RF12), e fila persistente de envio (RNF02).
@@ -154,7 +154,7 @@ curl -b sessao.txt http://localhost:8000/estatisticas
 
 HTML, CSS e JavaScript puros em `src/web/static`, sem Node nem build, servidos pela própria API em `/painel`:
 
-- **Login:** pede o `ADMIN_TOKEN`, valida com `/estatisticas` e guarda na sessão da aba; **Sair** apaga.
+- **Login (E01):** e-mail e senha em `POST /auth/login`; a sessão fica num cookie `HttpOnly` que o JavaScript não lê. O cabeçalho mostra `e-mail | Sair`.
 - **Enviar:** formulário de envio com o resultado (`202` com o id, ou o motivo de `400`, `401` e `422`).
 - **Histórico:** tabela com filtros de canal e status, badge colorido e atualização automática a cada 5 s.
 - **Estatísticas:** total, taxa de sucesso, latência média e máxima, e uma barra por canal.
