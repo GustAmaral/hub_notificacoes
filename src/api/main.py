@@ -1,9 +1,9 @@
-"""Camada de entrada da API (FastAPI).
+"""Camada de entrada da API (FastAPI): monta a aplicação.
 
-Expoe o endpoint POST /notificacoes. A camada de API tem uma única
-responsabilidade: traduzir a requisição HTTP em um DTO de entrada,
-chamar o caso de uso e traduzir o resultado de volta em uma resposta
-HTTP. Não contém regras de negócio (evita Feature Envy e God Class).
+Cria o caso de uso com as dependências de produção, registra os
+roteadores e serve o painel. As rotas ficam em módulos próprios
+(`rotas_notificacoes`, `rotas_admin`, `rotas_sistema`); este arquivo não
+contém regras de negócio (evita Feature Envy e God Class).
 """
 
 from __future__ import annotations
@@ -12,23 +12,17 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
+from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
 
-from src.api import rotas_admin, rotas_auth, rotas_sistema
-from src.api.autenticacao import carregar_chaves_api, exigir_api_key
-from src.application.caso_uso import EnviarNotificacao
-from src.application.dto import EntradaNotificacao
+from src.api import rotas_admin, rotas_auth, rotas_notificacoes, rotas_sistema
+from src.api.autenticacao import carregar_chaves_api
+from src.api.rotas_notificacoes import NotificacaoRequest, NotificacaoResponse
 from src.application.administradores import garantir_primeiro_administrador
+from src.application.caso_uso import EnviarNotificacao
 from src.application.gerenciador_historico import GerenciadorHistorico
 from src.application.login import LimitadorTentativasLogin, ServicoLogin
 from src.application.sessoes import GerenciadorSessoes, carregar_segredo
-from src.domain.excecoes import (
-    ChaveInvalidaErro,
-    PayloadIncompletoErro,
-    CanalNaoSuportadoErro,
-)
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import ConfigSmtp, EmailAdapter
 from src.infrastructure.banco import criar_engine
@@ -39,25 +33,10 @@ from src.infrastructure.repositorio_administradores import (
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
+__all__ = ["app", "criar_app", "NotificacaoRequest", "NotificacaoResponse"]
+
 
 DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
-
-
-class NotificacaoRequest(BaseModel):
-    """Payload de entrada da requisição HTTP (a API Key vai no header X-API-Key)."""
-
-    canal: str
-    destino: Optional[str] = None
-    conteudo: str
-    tipo: str
-
-
-class NotificacaoResponse(BaseModel):
-    """Resposta HTTP da API."""
-
-    status: str
-    mensagem: str
-    notificacao_id: str
 
 
 def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotificacao:
@@ -107,56 +86,11 @@ def criar_app(
     )
 
     repositorio = repositorio if repositorio is not None else _criar_repositorio_padrao()
-    caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
     app.state.historico = GerenciadorHistorico(repositorio)
     _montar_autenticacao(app, administradores)
-    app.include_router(rotas_sistema.router)
-    app.include_router(rotas_admin.router)
-
-    @app.post(
-        "/notificacoes",
-        response_model=NotificacaoResponse,
-        status_code=status.HTTP_202_ACCEPTED,
-        summary="Envia uma notificação para um canal de destino",
-    )
-    async def enviar_notificacao(
-        request: NotificacaoRequest,
-        tarefas: BackgroundTasks,
-        api_key: str = Depends(exigir_api_key),
-    ) -> NotificacaoResponse:
-        entrada = EntradaNotificacao(
-            api_key=api_key,
-            canal=request.canal,
-            destino=request.destino or "",
-            conteudo=request.conteudo,
-            tipo=request.tipo,
-        )
-        try:
-            notificacao = caso_uso.aceitar(entrada)
-        except ChaveInvalidaErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail=str(exc),
-            ) from exc
-        except PayloadIncompletoErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=str(exc),
-            ) from exc
-        except CanalNaoSuportadoErro as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
-            ) from exc
-
-        # A entrega (chamada ao provedor) roda depois que o 202 sai (RNF01).
-        tarefas.add_task(caso_uso.entregar, notificacao)
-        return NotificacaoResponse(
-            status="aceito",
-            mensagem="Notificação recebida e encaminhada para envio",
-            notificacao_id=notificacao.id,
-        )
-
+    for rotas in (rotas_sistema, rotas_admin, rotas_notificacoes):
+        app.include_router(rotas.router)
     app.mount("/painel", StaticFiles(directory=DIRETORIO_PAINEL, html=True), name="painel")
     return app
 

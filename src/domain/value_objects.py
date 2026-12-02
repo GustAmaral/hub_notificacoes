@@ -78,3 +78,20 @@ class Conteudo:
 
     def __str__(self) -> str:  # pragma: no cover - simples delegação
         return self.texto
+
+
+@dataclass(frozen=True)
+class Rota:
+    """Para onde a notificação vai: o canal e o destino já resolvido nele.
+
+    Agrupa dois valores que sempre andam juntos (Introduce Parameter Object).
+    """
+
+    canal: str
+    destino: str
+
+    def __post_init__(self) -> None:
+        if not self.canal or not self.canal.strip():
+            raise ValueError("Rota precisa de um canal")
+        if not self.destino or not self.destino.strip():
+            raise ValueError("Rota precisa de um destino")

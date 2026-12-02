@@ -1,7 +1,8 @@
 """Testes dos repositórios de tentativas: em memória e SQL (SQLAlchemy).
 
-Rastreabilidade: RF06 (registro de tentativa), RNF02 e RNF05 (o histórico
-sobrevive a reinícios). Os mesmos testes rodam nas duas implementações.
+Rastreabilidade: RF06 (registro de tentativa), RF14 (contagens), RNF02 e
+RNF05 (o histórico sobrevive a reinícios e é consultável) e RN07 (tentativa
+gravada não é apagada). Os mesmos testes rodam nas duas implementações.
 """
 
 import asyncio
@@ -34,17 +35,17 @@ def _tres_tentativas():
 
 
 class TestContratoDoRepositorio:
-    def test_comeca_vazio(self, repositorio):
+    def test_rf06_repositorio_comeca_vazio(self, repositorio):
         assert repositorio.listar() == []
 
-    def test_lista_na_ordem_de_gravacao_com_todos_os_campos(self, repositorio):
+    def test_rf06_lista_na_ordem_de_gravacao_com_todos_os_campos(self, repositorio):
         gravadas = _tres_tentativas()
         for tentativa in gravadas:
             repositorio.salvar(tentativa)
 
         assert repositorio.listar() == gravadas
 
-    def test_contagens_por_canal_e_status(self, repositorio):
+    def test_rf14_contagens_por_canal_e_status(self, repositorio):
         for tentativa in _tres_tentativas():
             repositorio.salvar(tentativa)
 
@@ -53,20 +54,20 @@ class TestContratoDoRepositorio:
         assert repositorio.contar_por_status(StatusTentativa.FALHOU) == 1
         assert repositorio.contar_por_status(StatusTentativa.ENTREGUE) == 2
 
-    def test_listar_devolve_copia(self, repositorio):
+    def test_rnf05_listar_devolve_copia(self, repositorio):
         repositorio.salvar(_tres_tentativas()[0])
         repositorio.listar().clear()
         assert len(repositorio.listar()) == 1
 
-    def test_limpar(self, repositorio):
-        for tentativa in _tres_tentativas():
-            repositorio.salvar(tentativa)
-        repositorio.limpar()
-        assert repositorio.listar() == []
+
+
+def test_rn07_repositorio_sql_nao_oferece_como_apagar_tentativas(engine_sqlite):
+    repositorio = RepositorioTentativasSql(engine_sqlite)
+    assert not hasattr(repositorio, "limpar")
 
 
 class TestPersistencia:
-    def test_historico_sobrevive_a_reinicio(self, url_sqlite_arquivo):
+    def test_rnf02_historico_sobrevive_a_reinicio(self, url_sqlite_arquivo):
         url = url_sqlite_arquivo
         tentativa = _tres_tentativas()[1]
         RepositorioTentativasSql(criar_engine(url)).salvar(tentativa)
@@ -75,7 +76,7 @@ class TestPersistencia:
 
         assert depois_do_reinicio.listar() == [tentativa]
 
-    def test_app_le_database_url_e_mantem_o_historico_entre_subidas(
+    def test_rnf02_app_le_database_url_e_mantem_o_historico_entre_subidas(
         self, url_sqlite_arquivo, monkeypatch, admin_configurado
     ):
         monkeypatch.setenv("DATABASE_URL", url_sqlite_arquivo)
@@ -110,14 +111,14 @@ class TestUrlDoBanco:
             ("sqlite:///outro.db", "sqlite:///outro.db"),
         ],
     )
-    def test_normaliza_a_url(self, url, esperada):
+    def test_rnf02_normaliza_a_url(self, url, esperada):
         assert normalizar_url(url) == esperada
 
-    def test_url_do_render_usa_o_driver_psycopg(self):
+    def test_rnf02_url_do_render_usa_o_driver_psycopg(self):
         # Só monta a engine (sem conectar): prova que o driver do PostgreSQL está instalado.
         engine = create_engine(normalizar_url("postgres://u:s@host:5432/hub"))
         assert (engine.dialect.name, engine.dialect.driver) == ("postgresql", "psycopg")
 
-    def test_padrao_e_o_sqlite_local_ignorado_no_git(self):
+    def test_rnf02_padrao_e_o_sqlite_local_ignorado_no_git(self):
         assert URL_PADRAO == "sqlite:///hub.db"
         assert "hub.db" in open(".gitignore", encoding="utf-8").read().split()

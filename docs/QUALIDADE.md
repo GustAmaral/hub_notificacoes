@@ -89,7 +89,7 @@ mantê-las em faixas saudáveis:
    não mudou. A URL vem de `DATABASE_URL` (PostgreSQL no Render; `postgres://` vira
    `postgresql+psycopg://`, com `pool_pre_ping` porque o Render gratuito derruba conexões ociosas); sem
    ela, SQLite local `hub.db`. Um único repositório é compartilhado pelo envio e pelas consultas
-   (`criar_app`). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
+   (`criar_app`). O repositório SQL não altera nem apaga tentativas (RN07, RNF05). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
    tabelas existentes; mudar uma coluna depois exige recriar a tabela (ou adotar Alembic).
 3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.
    As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
@@ -115,14 +115,14 @@ mantê-las em faixas saudáveis:
 O pipeline detecta seis smells (God Class, Código Duplicado, Variável Global, Objeto Mutável, Método Longo e
 Muitos Parâmetros) e abre uma issue por ocorrência. Regras, métricas e limiares estão em `docs/SMELLS.md`.
 
-Ocorrências conhecidas, todas com issue aberta e sem bloquear o MVP:
+Ocorrências registradas pelo pipeline. Desde a integração da #61 o detector não encontra nenhuma:
 
 | Issue | Smell | Situação |
 |-------|-------|----------|
-| #33 | Método Longo: `criar_app` | Ainda detectado |
-| #34 | Método Longo: `criar_app.enviar_notificacao` | Ainda detectado |
+| #33 | Método Longo: `criar_app` | Resolvido: `criar_app` só monta a app; a rota foi para `rotas_notificacoes.py` |
+| #34 | Método Longo: `criar_app.enviar_notificacao` | Resolvido: erros de domínio viram HTTP por tabela (`STATUS_POR_ERRO`) |
 | #35 | Método Longo: `EnviarNotificacao.executar` | Não é mais detectado desde a A3 (`aceitar`/`entregar`) |
-| #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Ainda detectado |
-| #37 | Muitos Parâmetros: `Notificacao.nova` | Ainda detectado |
+| #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Resolvido: o resultado do envio foi agrupado em `ResultadoEnvio` |
+| #37 | Muitos Parâmetros: `Notificacao.nova` | Resolvido: canal e destino agrupados no Value Object `Rota` |
 
 Rodar `python tools/detectar_smells.py src` mostra a lista atual.
