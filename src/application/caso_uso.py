@@ -19,7 +19,7 @@ from src.domain.excecoes import (
     CanalNaoPermitidoErro,
     CanalNaoSuportadoErro,
 )
-from src.domain.value_objects import Canal, Conteudo
+from src.domain.value_objects import Canal, Conteudo, Rota
 from src.adapters.base import CanalAdapter
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 
@@ -55,13 +55,8 @@ class EnviarNotificacao:
         canal = self._resolver_canal(entrada.canal)
         conteudo = self._resolver_conteudo(entrada.conteudo)
         adaptador = self._resolver_adaptador(entrada.canal)
-        return Notificacao.nova(
-            api_key=entrada.api_key,
-            canal=canal.valor,
-            destino=self._resolver_destino(adaptador, entrada),
-            conteudo=conteudo.texto,
-            tipo=entrada.tipo,
-        )
+        rota = Rota(canal=canal.valor, destino=self._resolver_destino(adaptador, entrada))
+        return Notificacao.nova(api_key=entrada.api_key, rota=rota, conteudo=conteudo.texto, tipo=entrada.tipo)
 
     def entregar(self, notificacao: Notificacao) -> Tentativa:
         """Formata, envia ao provedor e registra a tentativa (RF04, RF05, RF06).

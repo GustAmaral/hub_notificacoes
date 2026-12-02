@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from enum import Enum
 from uuid import uuid4
 
+from src.domain.value_objects import Rota
+
 
 class StatusNotificacao(str, Enum):
     """Ciclo de vida da notificação (máquina de estados da Concepção)."""
@@ -86,21 +88,17 @@ class Notificacao:
     status: StatusNotificacao
 
     @classmethod
-    def nova(
-        cls,
-        *,
-        api_key: str,
-        canal: str,
-        destino: str,
-        conteudo: str,
-        tipo: str,
-    ) -> "Notificacao":
+    def nova(cls, *, api_key: str, rota: Rota, conteudo: str, tipo: str) -> "Notificacao":
         return cls(
             id=str(uuid4()),
             api_key=api_key,
-            canal=canal,
-            destino=destino,
+            canal=rota.canal,
+            destino=rota.destino,
             conteudo=conteudo,
             tipo=tipo,
             status=StatusNotificacao.RECEBIDA,
         )
+
+    @property
+    def rota(self) -> Rota:
+        return Rota(canal=self.canal, destino=self.destino)
