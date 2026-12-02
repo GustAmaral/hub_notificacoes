@@ -157,3 +157,23 @@ def test_painel_nao_expoe_nomes_de_variaveis_do_servidor():
         texto = arquivo.read_text(encoding="utf-8")
         for variavel in VARIAVEIS_DO_SERVIDOR:
             assert variavel not in texto, f"{arquivo.name} cita {variavel}"
+
+
+def test_e02_e03_tela_aplicacoes_tem_lista_filtros_paginacao_e_formulario():
+    """[RF10] Telas E02 (lista) e E03 (cadastro e edição) de aplicações (#70)."""
+    html = _run(_get("/painel/")).text
+    assert 'href="#aplicacoes"' in html and 'id="tela-aplicacoes"' in html
+    for elemento in ("aplicacoes-busca", "aplicacoes-status", "aplicacoes-linhas", "aplicacoes-paginacao",
+                     "aplicacoes-nova", "aplicacoes-form", "aplicacao-nome", "aplicacao-descricao",
+                     "aplicacao-ativa", "aplicacoes-form-erro"):
+        assert f'id="{elemento}"' in html
+    assert 'href="#aplicacoes/nova"' in html
+    assert "Desativar uma aplicação impede o uso de todas as suas API Keys." in html
+    assert 'src="aplicacoes.js"' in html
+
+
+def test_e02_e03_script_usa_as_rotas_de_aplicacoes_sem_innerhtml():
+    js = _run(_get("/painel/aplicacoes.js")).text
+    for trecho in ("/aplicacoes?", "\"ativar\"", "\"desativar\"", '"PUT"', '"POST"', 'registrarTela("aplicacoes"'):
+        assert trecho in js
+    assert "innerHTML" not in js

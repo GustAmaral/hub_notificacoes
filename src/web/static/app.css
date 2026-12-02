@@ -350,3 +350,105 @@ textarea { resize: vertical; min-height: 6rem; }
   .barra-linha { grid-template-columns: 1fr auto; }
   .barra-trilho { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* --- Aplicações (E02 e E03) --- */
+
+.titulo-com-acao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+a.botao {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.badge-ativa {
+  color: var(--sucesso);
+  background: var(--sucesso-suave);
+}
+
+.badge-inativa {
+  color: var(--texto-suave);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+}
+
+.tabela .acoes {
+  white-space: nowrap;
+}
+
+.tabela .acoes a,
+.tabela .acoes button {
+  margin-right: 0.75rem;
+}
+
+.link-acao {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--destaque);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.link-acao:hover,
+.link-acao:focus-visible {
+  text-decoration: underline;
+}
+
+.link-acao:disabled {
+  color: var(--texto-suave);
+  cursor: wait;
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  color: var(--texto-suave);
+}
+
+.migalha {
+  color: inherit;
+  text-decoration: none;
+}
+
+.migalha:hover {
+  text-decoration: underline;
+}
+
+.formulario-com-regra {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.regra-negocio h2 {
+  font-size: 0.95rem;
+  margin: 0 0 0.5rem;
+  color: var(--texto-suave);
+}
+
+.regra-negocio p {
+  margin: 0;
+}
+
+.acoes-formulario {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 720px) {
+  .formulario-com-regra {
+    grid-template-columns: 1fr;
+  }
+}

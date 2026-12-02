@@ -1,15 +1,17 @@
 /* Núcleo do painel: sessão do administrador, navegação por abas e versão.
  *
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
- * e é ativada pelo hash da URL (#enviar, #historico, #estatisticas), o que
- * mantém a aba depois de recarregar a página. A sessão é o cookie HttpOnly
- * que a API grava no login (#66): o JavaScript não guarda nenhum token, só
- * pergunta a /auth/me quem está logado. Sem sessão, só o login (E01) aparece.
+ * e é ativada pelo hash da URL (#aplicacoes, #enviar, #historico,
+ * #estatisticas), o que mantém a aba depois de recarregar a página. O que
+ * vem depois de uma barra (#aplicacoes/nova) fica para a própria tela.
+ * A sessão é o cookie HttpOnly que a API grava no login (#66): o
+ * JavaScript não guarda nenhum token, só pergunta a /auth/me quem está
+ * logado. Sem sessão, só o login (E01) aparece.
  */
 "use strict";
 
 const Painel = (() => {
-  const TELAS = ["enviar", "historico", "estatisticas"];
+  const TELAS = ["aplicacoes", "enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
   const ganchos = {};
   let telaAberta = null;
@@ -67,7 +69,7 @@ const Painel = (() => {
   }
 
   function telaDoHash() {
-    const nome = window.location.hash.slice(1);
+    const nome = window.location.hash.slice(1).split("/")[0];
     return TELAS.includes(nome) ? nome : TELA_PADRAO;
   }
 
@@ -115,13 +117,16 @@ const Painel = (() => {
 
   const MOTIVO_401 = "Sua sessão expirou. Entre de novo.";
 
-  /* GET numa rota do painel com a sessão (o cookie vai sozinho). Devolve o
-   * JSON ou lança um Error com `status` (0 quando a API não respondeu). Um
-   * 401 encerra a sessão e volta ao login. */
-  async function apiAdmin(caminho) {
+  /* Chamada a uma rota do painel com a sessão (o cookie vai sozinho). GET
+   * por padrão; `metodo` e `dados` para gravar, com `dados` em JSON. Devolve
+   * o JSON ou lança um Error com `status` (0 quando a API não respondeu).
+   * Um 401 encerra a sessão e volta ao login. */
+  async function apiAdmin(caminho, { metodo = "GET", dados } = {}) {
+    const headers = dados === undefined ? {} : { "Content-Type": "application/json" };
+    const body = dados === undefined ? undefined : JSON.stringify(dados);
     let resposta;
     try {
-      resposta = await fetch(caminho);
+      resposta = await fetch(caminho, { method: metodo, headers, body });
     } catch {
       throw Object.assign(new Error("Não foi possível falar com a API."), { status: 0 });
     }
