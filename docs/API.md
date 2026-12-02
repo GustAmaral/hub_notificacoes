@@ -1,6 +1,9 @@
 # Contrato da API (v1)
 
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
+`/docs` e `/openapi.json` são públicos no MVP, por decisão do grupo (D5 do plano de adequação ao protótipo);
+nenhum segredo aparece neles. Os erros devolvem `{"detail": "..."}`, exceto o `422` de corpo malformado,
+que devolve a lista de erros de validação do FastAPI.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
 > **Estado atual (tarefas A1 a A6 e B8):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
