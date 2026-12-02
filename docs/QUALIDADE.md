@@ -17,8 +17,8 @@ INF323"). Cada smell é associado a uma medida concreta no código e ao arquivo 
 | 7 | **Objetos Mutáveis** | Estado de notificação/tentativa alterado após criação | `@dataclass(frozen=True)`; fábricas `nova`, `registrar_sucesso`, `registrar_falha` | `src/domain/entidades.py` |
 | 8 | **Speculative Generality** | Criar abstrações para canais/recursos futuros | Apenas 2 canais implementados (Discord e e-mail); sem interface genérica especulativa | `src/adapters/` |
 | 9 | **Comentários (ruído)** | Comentários repetindo o código | Nomes auto-explicativos; comentários apenas para decisões não óbvias | todo o `src/` |
-| 10 | **Métodos Longos** | Fluxo inteiro em um único método | `executar()` delega para etapas privadas curtas e coesas | `src/application/caso_uso.py` |
-| 11 | **Métodos com Muitos Parâmetros** | Passar 5+ campos soltos | DTOs `EntradaNotificacao` / `SaidaNotificacao` | `src/application/dto.py` |
+| 10 | **Métodos Longos** | Fluxo inteiro em um único método | `executar()` só orquestra `_aceitar` (validação) e `_entregar` (formatação, envio e registro) | `src/application/caso_uso.py` |
+| 11 | **Métodos com Muitos Parâmetros** | Passar 5+ campos soltos | DTOs `EntradaNotificacao` / `SaidaNotificacao` / `ResultadoEnvio`; Value Object `Rota` (canal + destino) | `src/application/dto.py`, `src/domain/value_objects.py` |
 | 12 | **Classes de Dados** | Classes só com atributos, sem comportamento | Entidades com fábricas e Value Objects com validação; comportamento junto dos dados | `src/domain/` |
 
 ## 2. Métricas de apoio (referência do material)

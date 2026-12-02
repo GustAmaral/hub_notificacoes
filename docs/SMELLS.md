@@ -38,8 +38,9 @@ Eles continuam cobertos pelas medidas preventivas de `docs/QUALIDADE.md`.
 | Método Longo | Função com 21 linhas de código |
 | Muitos Parâmetros | Função com 5 parâmetros |
 
-O Método Longo e os Muitos Parâmetros já aparecem no código atual (`criar_app`, `executar`,
-`_registrar_tentativa`, `Notificacao.nova`), então o primeiro push com o detector novo abre essas issues.
+O primeiro push com o detector novo achou Método Longo e Muitos Parâmetros que já existiam no código
+(`criar_app`, `executar`, `_registrar_tentativa`, `Notificacao.nova`) e abriu as issues #33 a #37, fechadas
+pelas refatorações correspondentes.
 
 ## Executar localmente
 
