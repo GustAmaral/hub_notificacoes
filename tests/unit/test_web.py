@@ -128,3 +128,15 @@ def test_checklist_da_demo_cobre_os_quatro_fluxos():
     for fluxo in ("## 1. Login", "## 2. Envio", "## 3. Histórico", "## 4. Estatísticas"):
         assert fluxo in texto
 
+
+
+VARIAVEIS_DO_SERVIDOR = ("ADMIN_TOKEN", "HUB_API_KEYS", "DISCORD_WEBHOOK_URL", "SMTP_", "DATABASE_URL", "SECRET_KEY")
+
+
+def test_painel_nao_expoe_nomes_de_variaveis_do_servidor():
+    """[RNF03] Nenhum texto do painel cita variáveis de ambiente do servidor (#59)."""
+    pasta = Path(__file__).resolve().parents[2] / "src" / "web" / "static"
+    for arquivo in pasta.iterdir():
+        texto = arquivo.read_text(encoding="utf-8")
+        for variavel in VARIAVEIS_DO_SERVIDOR:
+            assert variavel not in texto, f"{arquivo.name} cita {variavel}"

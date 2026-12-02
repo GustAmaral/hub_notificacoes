@@ -1,11 +1,11 @@
-/* Login simplificado (esboço E01 da F2): pede o ADMIN_TOKEN e o valida
+/* Login simplificado (esboço E01 da F2): pede o token de administrador e o valida
  * com GET /estatisticas antes de guardá-lo na sessão do navegador.
  */
 "use strict";
 
 (() => {
   const MENSAGENS = {
-    401: "Token inválido. Confira o valor de ADMIN_TOKEN no servidor.",
+    401: "Token inválido. Confira o valor informado.",
     vazio: "Informe o token de administrador.",
     rede: "Não foi possível falar com a API. Verifique se o servidor está no ar.",
   };
