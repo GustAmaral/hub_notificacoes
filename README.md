@@ -18,7 +18,7 @@ Reduzir acoplamento e duplicação de código nas integrações diretas com prov
 - Painel web em `/painel`: login com o token de administrador, envio, histórico com atualização automática e estatísticas
 - `GET /health` e `GET /versao` (o commit em produção aparece no rodapé do painel)
 
-Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e API Keys (RF10–RF12), persistência do histórico (fica em memória e zera quando o servidor reinicia) e fila persistente de envio (RNF02).
+Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e API Keys (RF10–RF12), e fila persistente de envio (RNF02).
 
 ## Requisitos funcionais atendidos
 
@@ -54,6 +54,7 @@ Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e
 | `ADMIN_TOKEN` | Token do administrador (histórico, estatísticas e login do painel). Sem ele, as consultas negam tudo |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando o envio para o Discord não informa `destino` (opcional) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURITY` | Envio real de e-mail (opcional). Sem `SMTP_HOST`, o e-mail é simulado |
+| `DATABASE_URL` | Banco do histórico (PostgreSQL no Render). Sem ela, SQLite local `hub.db` |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` e no rodapé do painel |
 
 Detalhes e valores padrão em [`docs/API.md`](docs/API.md). A URL do webhook, o `ADMIN_TOKEN`, as chaves e a senha do SMTP são credenciais: só no painel do Render, nunca em commit, print ou slide.
@@ -169,7 +170,7 @@ hub_notificacoes/
 │   │                     # estatísticas, exportação e mascaramento do destino
 │   ├── domain/           # Entidades (Notificacao, Tentativa), Value Objects e exceções
 │   ├── adapters/         # CanalAdapter (Strategy), DiscordAdapter (httpx), EmailAdapter (smtplib)
-│   ├── infrastructure/   # Repositório de tentativas em memória
+│   ├── infrastructure/   # Banco (SQLAlchemy) e repositórios de tentativas (SQL e em memória)
 │   └── web/static/       # Painel: index.html, app.css, app.js e um .js por tela
 ├── tests/unit/           # Suíte pytest (sem rede)
 ├── tools/                # Detector de code smells e criação automática de issues

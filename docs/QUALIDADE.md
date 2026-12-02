@@ -79,10 +79,13 @@ mantê-las em faixas saudáveis:
    e-mail é simulado. Falhas levantam `EntregaFalhouErro`, e o caso de uso registra o motivo na
    tentativa sem mudar o núcleo. Nenhuma mensagem de erro inclui a URL do webhook, a senha do SMTP ou o
    endereço do destinatário.
-2. **Repositório em memória.** Suficiente para o MVP; a interface `RepositorioTentativas` permite
-   trocar por persistência real sem impacto no caso de uso. O histórico zera quando o servidor
-   reinicia, inclusive a cada deploy. Um único repositório é compartilhado pelo envio e pelas
-   consultas (`criar_app`).
+2. **Persistência com SQLAlchemy (#62).** `RepositorioTentativasSql` implementa o mesmo contrato
+   `RepositorioTentativas` do repositório em memória e passa nos mesmos testes, então o caso de uso
+   não mudou. A URL vem de `DATABASE_URL` (PostgreSQL no Render; `postgres://` vira
+   `postgresql+psycopg://`, com `pool_pre_ping` porque o Render gratuito derruba conexões ociosas); sem
+   ela, SQLite local `hub.db`. Um único repositório é compartilhado pelo envio e pelas consultas
+   (`criar_app`). O repositório SQL não altera nem apaga tentativas (RN07, RNF05). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
+   tabelas existentes; mudar uma coluna depois exige recriar a tabela (ou adotar Alembic).
 3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.
    As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
    (`src/api/autenticacao.py`) e injetadas no caso de uso, que aplica a regra RN01. O cliente envia a
