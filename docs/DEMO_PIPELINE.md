@@ -36,7 +36,7 @@ Rode cada passo na raiz do repositório, na `main`, e espere o pipeline terminar
 | 3 | `bash tools/demo_pipeline.sh 3` | Job de smells abre **duas** issues: `Muitos Parâmetros: montar_aviso` e `Método Longo: resumo_do_dia` |
 | 4 | `bash tools/demo_pipeline.sh 4` | Commit com `Closes #N` fecha a issue de parâmetros; nenhuma issue nova |
 | 5 | `bash tools/demo_pipeline.sh 5` | Commit com `Closes #N` fecha a issue do método longo, que cai de 23 para 21 linhas e continua acima do limite de 20; o pipeline abre outra issue com o mesmo título |
-| fim | `bash tools/demo_pipeline.sh limpar` | Remove o código da demo (depois da apresentação) |
+| fim | `bash tools/demo_pipeline.sh limpar` | Remove o código da demo e fecha, pelo commit, a issue que sobrou do passo 5 (depois da apresentação) |
 
 Os passos 4 e 5 acham sozinhos o número da issue pelo título. Se a busca falhar, passe o número:
 `bash tools/demo_pipeline.sh 4 --issue 120`.

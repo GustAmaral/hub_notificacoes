@@ -325,10 +325,15 @@ Closes #$numero"
   limpar)
     preparar
     git rm --quiet -- "$MODULO" "$TESTE"
-    git commit --quiet -m "chore(demo): remove o código da demonstração do pipeline"
-    git log --oneline -1
+    # Fecha pelo commit as issues da demo que ainda estiverem abertas (a do passo 5, no mínimo).
+    sobras=$(gh issue list --state open --label code-smell --limit 100 --json number,title \
+      | jq -r --arg a "$TITULO_PARAMETROS" --arg b "$TITULO_LONGO" \
+        '.[] | select(.title == $a or .title == $b) | "Closes #\(.number)"')
+    git commit --quiet -m "chore(demo): remove o código da demonstração do pipeline${sobras:+
+
+$sobras}"
+    git log --format='%h %s%n%b' -1
     [ "$push" = 1 ] && git push --quiet origin main && echo "Push feito."
-    echo "Feche à mão a issue que sobrou do passo 5, se quiser."
     ;;
   *)
     sed -n '2,/^set /p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'
