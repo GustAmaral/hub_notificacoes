@@ -29,3 +29,15 @@ class CanalNaoSuportadoErro(HubNotificacoesErro):
 
 class EntregaFalhouErro(HubNotificacoesErro):
     """Provedor externo recusou a mensagem ou não respondeu a tempo (RF05)."""
+
+
+class CredenciaisInvalidasErro(HubNotificacoesErro):
+    """E-mail ou senha do administrador não conferem (mensagem genérica de propósito)."""
+
+
+class LoginBloqueadoErro(HubNotificacoesErro):
+    """Muitas senhas erradas seguidas: o login fica bloqueado por um tempo (#66)."""
+
+    def __init__(self, segundos: int) -> None:
+        super().__init__(f"Muitas tentativas inválidas. Tente de novo em {segundos} s")
+        self.segundos = segundos

@@ -1,5 +1,6 @@
 """Fixtures compartilhadas para a suíte de testes unitários."""
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -47,6 +48,33 @@ def pytest_sessionfinish(session, exitstatus):
         escritor.line()
         escritor.line("ERRO: a suíte criou ou alterou o hub.db real; use as fixtures de banco do conftest.", red=True)
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+# --- administrador e sessão do painel (#66) ---
+
+ADMIN_EMAIL_TESTE = "admin@hub.test"
+ADMIN_SENHA_TESTE = "senha-de-teste-123"
+
+
+@pytest.fixture
+def admin_configurado(monkeypatch):
+    """Primeiro administrador e SECRET_KEY no ambiente, lidos por criar_app."""
+    monkeypatch.setenv("ADMIN_EMAIL", ADMIN_EMAIL_TESTE)
+    monkeypatch.setenv("ADMIN_PASSWORD", ADMIN_SENHA_TESTE)
+    monkeypatch.setenv("SECRET_KEY", "segredo-dos-testes-com-mais-de-32-bytes")
+
+
+def cabecalho_sessao(app, email=ADMIN_EMAIL_TESTE, senha=ADMIN_SENHA_TESTE):
+    """Faz login no app e devolve o header Cookie com a sessão."""
+
+    async def entrar():
+        transporte = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transporte, base_url="https://testserver") as cliente:
+            return await cliente.post("/auth/login", json={"email": email, "senha": senha})
+
+    resposta = asyncio.run(entrar())
+    assert resposta.status_code == 200, resposta.text
+    return {"Cookie": f"hub_sessao={resposta.cookies['hub_sessao']}"}
 
 
 # --- fixtures de banco ---
