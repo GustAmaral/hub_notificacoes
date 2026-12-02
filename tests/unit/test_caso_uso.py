@@ -95,6 +95,47 @@ class TestFalhaDeEntrega:
         assert tentativas[0].erro is not None
 
 
+class TestAceiteEEntregaSeparados:
+    """RNF01: aceitar não chama o provedor; entregar envia e registra depois."""
+
+    def _entrada(self):
+        return EntradaNotificacao(
+            api_key="chave-valida",
+            canal="discord",
+            destino="destino-exemplo",
+            conteudo="  Olá  ",
+            tipo="alerta",
+        )
+
+    def test_aceitar_valida_sem_enviar_nem_registrar(self, adapter_falso_sucesso):
+        cenario = _Cenario(adaptador_sucesso=adapter_falso_sucesso)
+
+        notificacao = cenario.caso_uso.aceitar(self._entrada())
+
+        assert notificacao.id is not None
+        assert (notificacao.canal, notificacao.conteudo) == ("discord", "Olá")
+        assert adapter_falso_sucesso.enviou is False
+        assert cenario.repositorio.listar() == []
+
+    def test_aceitar_recusa_canal_sem_adaptador_antes_do_envio(self, adapter_falso_sucesso):
+        cenario = _Cenario(adaptador_sucesso=adapter_falso_sucesso)
+        entrada = EntradaNotificacao(
+            api_key="chave-valida", canal="email", destino="a@b.com", conteudo="Olá", tipo="alerta"
+        )
+        with pytest.raises(CanalNaoSuportadoErro):
+            cenario.caso_uso.aceitar(entrada)
+
+    def test_entregar_envia_e_registra_a_tentativa(self, adapter_falso_sucesso):
+        cenario = _Cenario(adaptador_sucesso=adapter_falso_sucesso)
+        notificacao = cenario.caso_uso.aceitar(self._entrada())
+
+        tentativa = cenario.caso_uso.entregar(notificacao)
+
+        assert adapter_falso_sucesso.enviou is True
+        assert tentativa.status.value == "entregue"
+        assert cenario.repositorio.listar() == [tentativa]
+
+
 class TestAutenticacao:
     def test_chave_invalida_levanta_erro(self, adapter_falso_sucesso):
         cenario = _Cenario(

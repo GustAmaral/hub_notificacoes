@@ -39,14 +39,23 @@ class EnviarNotificacao:
         self._chaves_validas = chaves_validas
 
     def executar(self, entrada: EntradaNotificacao) -> SaidaNotificacao:
-        """Executa o fluxo completo de envio de notificação."""
+        """Executa o fluxo completo (aceite e entrega) de forma síncrona."""
+        notificacao = self.aceitar(entrada)
+        tentativa = self.entregar(notificacao)
+        return self._montar_resposta(notificacao.id, tentativa.status == StatusTentativa.ENTREGUE)
+
+    def aceitar(self, entrada: EntradaNotificacao) -> Notificacao:
+        """Valida a requisição e cria a notificação, sem chamar o provedor.
+
+        Rápido e sem rede: a API responde 202 logo depois (RNF01). Erros de
+        chave, payload ou canal sobem aqui, antes do aceite (RF02, RF03).
+        """
         self._validar_autenticacao(entrada.api_key)
         self._validar_payload(entrada)
         canal = self._resolver_canal(entrada.canal)
         conteudo = self._resolver_conteudo(entrada.conteudo)
-        adaptador = self._resolver_adaptador(entrada.canal)
-
-        notificacao = Notificacao.nova(
+        self._resolver_adaptador(entrada.canal)
+        return Notificacao.nova(
             api_key=entrada.api_key,
             canal=canal.valor,
             destino=entrada.destino,
@@ -54,18 +63,21 @@ class EnviarNotificacao:
             tipo=entrada.tipo,
         )
 
-        mensagem_formatada = adaptador.formatar(conteudo.texto, entrada.destino)
-        entregue, latencia_ms, erro = self._enviar(adaptador, mensagem_formatada, entrada.destino)
+    def entregar(self, notificacao: Notificacao) -> Tentativa:
+        """Formata, envia ao provedor e registra a tentativa (RF04, RF05, RF06).
 
-        self._registrar_tentativa(
-            canal=canal.valor,
-            destino=entrada.destino,
+        Roda depois do 202, em segundo plano; o resultado fica no histórico.
+        """
+        adaptador = self._resolver_adaptador(notificacao.canal)
+        mensagem_formatada = adaptador.formatar(notificacao.conteudo, notificacao.destino)
+        entregue, latencia_ms, erro = self._enviar(adaptador, mensagem_formatada, notificacao.destino)
+        return self._registrar_tentativa(
+            canal=notificacao.canal,
+            destino=notificacao.destino,
             entregue=entregue,
             latencia_ms=latencia_ms,
             erro=erro,
         )
-
-        return self._montar_resposta(notificacao.id, entregue)
 
     # --- etapas privadas, cada uma com uma única responsabilidade ---
 
@@ -117,12 +129,13 @@ class EnviarNotificacao:
         entregue: bool,
         latencia_ms: float,
         erro: str | None,
-    ) -> None:
+    ) -> Tentativa:
         if entregue:
             tentativa = Tentativa.registrar_sucesso(canal, destino, latencia_ms)
         else:
             tentativa = Tentativa.registrar_falha(canal, destino, latencia_ms, erro or "erro desconhecido")
         self._repositorio.salvar(tentativa)
+        return tentativa
 
     def _montar_resposta(self, notificacao_id: str, entregue: bool) -> SaidaNotificacao:
         if entregue:

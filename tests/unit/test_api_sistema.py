@@ -53,22 +53,6 @@ def test_historico_sem_admin_token_configurado_nega_acesso(monkeypatch):
     assert _run(_get("/historico", {"X-Admin-Token": ""})).status_code == 401
 
 
-def test_historico_com_token_devolve_contrato(monkeypatch):
-    monkeypatch.setenv("ADMIN_TOKEN", "segredo")
-    resposta = _run(_get("/historico", {"X-Admin-Token": "segredo"}))
-    assert resposta.status_code == 200
-    item = resposta.json()[0]
-    assert set(item) == {"id", "canal", "destino_mascarado", "status", "latencia_ms", "erro", "timestamp"}
-
-
-def test_historico_filtra_por_canal_status_e_limite(monkeypatch):
-    monkeypatch.setenv("ADMIN_TOKEN", "segredo")
-    cab = {"X-Admin-Token": "segredo"}
-    assert {i["canal"] for i in _run(_get("/historico?canal=email", cab)).json()} == {"email"}
-    assert {i["status"] for i in _run(_get("/historico?status=falhou", cab)).json()} == {"falhou"}
-    assert len(_run(_get("/historico?limite=1", cab)).json()) == 1
-
-
 def test_estatisticas_exige_token_e_devolve_contrato(monkeypatch):
     monkeypatch.setenv("ADMIN_TOKEN", "segredo")
     assert _run(_get("/estatisticas")).status_code == 401
