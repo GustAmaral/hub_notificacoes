@@ -111,8 +111,8 @@ Ocorrências conhecidas, todas com issue aberta e sem bloquear o MVP:
 
 | Issue | Smell | Situação |
 |-------|-------|----------|
-| #33 | Método Longo: `criar_app` | Ainda detectado |
-| #34 | Método Longo: `criar_app.enviar_notificacao` | Ainda detectado |
+| #33 | Método Longo: `criar_app` | Resolvido: `criar_app` só monta a app; a rota foi para `rotas_notificacoes.py` |
+| #34 | Método Longo: `criar_app.enviar_notificacao` | Resolvido: erros de domínio viram HTTP por tabela (`STATUS_POR_ERRO`) |
 | #35 | Método Longo: `EnviarNotificacao.executar` | Não é mais detectado desde a A3 (`aceitar`/`entregar`) |
 | #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Ainda detectado |
 | #37 | Muitos Parâmetros: `Notificacao.nova` | Ainda detectado |
