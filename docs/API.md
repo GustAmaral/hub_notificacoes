@@ -6,8 +6,9 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 > **Estado atual (tarefas A1 a A6 e B8):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
 > autentica pelo header `X-API-Key` (A2), entrega em segundo plano depois do `202` (A3), chama o Discord de
 > verdade (A5) e só aceita webhooks do Discord, com destino padrão opcional (A6); o e-mail sai por SMTP quando `SMTP_HOST` existe (B8). `/historico` e
-> `/estatisticas` leem as tentativas reais gravadas pelo envio (A4). O histórico fica em memória: some
-> quando o servidor reinicia (a cada deploy no Render).
+> `/estatisticas` leem as tentativas reais gravadas pelo envio (A4). As tentativas ficam no banco de
+> `DATABASE_URL` (#62); sem ela, no SQLite local `hub.db`. No Render, o disco do contêiner é apagado a
+> cada deploy: o histórico só sobrevive ao deploy com o PostgreSQL configurado (#64).
 
 ## Variáveis de ambiente
 
@@ -21,6 +22,7 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 | `SMTP_USER` / `SMTP_PASSWORD` | Login no SMTP; sem usuário, não faz login. A senha é credencial: só no painel do Render | opcional |
 | `SMTP_FROM` | Remetente (padrão: `SMTP_USER`). Obrigatório se `SMTP_HOST` existir e não houver `SMTP_USER` | opcional |
 | `SMTP_SECURITY` | `starttls` (padrão), `ssl` (padrão na porta 465) ou `nenhuma` | opcional |
+| `DATABASE_URL` | Banco das tentativas. No Render, a Internal Database URL do PostgreSQL (`postgres://...` é aceita e convertida para o driver psycopg). Sem ela, SQLite local `hub.db` | — (usa `hub.db`) |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
 Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir

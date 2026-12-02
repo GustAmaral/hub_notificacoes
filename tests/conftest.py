@@ -1,5 +1,12 @@
 """Fixtures compartilhadas para a suíte de testes unitários."""
 
+import os
+
+# Antes de qualquer import de src.api.main (que monta um app no import): os
+# testes usam SQLite em memória e nunca tocam o hub.db real nem um banco
+# configurado na máquina.
+os.environ["DATABASE_URL"] = "sqlite://"
+
 import httpx
 import pytest
 

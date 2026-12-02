@@ -28,10 +28,9 @@ from src.domain.excecoes import (
 )
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import ConfigSmtp, EmailAdapter
-from src.infrastructure.repositorio_tentativas import (
-    RepositorioTentativas,
-    RepositorioTentativasEmMemoria,
-)
+from src.infrastructure.banco import criar_engine
+from src.infrastructure.repositorio_tentativas import RepositorioTentativas
+from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
 
 DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
@@ -66,6 +65,11 @@ def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotifica
     )
 
 
+def _criar_repositorio_padrao() -> RepositorioTentativas:
+    """Banco de `DATABASE_URL` (PostgreSQL no Render) ou o SQLite local `hub.db`."""
+    return RepositorioTentativasSql(criar_engine(os.environ.get("DATABASE_URL")))
+
+
 def criar_app(
     caso_uso: Optional[EnviarNotificacao] = None,
     repositorio: Optional[RepositorioTentativas] = None,
@@ -83,7 +87,7 @@ def criar_app(
         version="0.1.0",
     )
 
-    repositorio = repositorio if repositorio is not None else RepositorioTentativasEmMemoria()
+    repositorio = repositorio if repositorio is not None else _criar_repositorio_padrao()
     caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
     app.state.historico = GerenciadorHistorico(repositorio)
     app.include_router(rotas_sistema.router)

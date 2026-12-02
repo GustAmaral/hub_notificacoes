@@ -1,0 +1,66 @@
+"""Conexão com o banco de dados (SQLAlchemy 2, Core).
+
+A URL vem de `DATABASE_URL`. Em produção é o PostgreSQL do Render; sem a
+variável, usa o SQLite local `hub.db` (ignorado no git). O esquema é criado
+na subida da aplicação. Não há Alembic no MVP: mudar uma tabela depois exige
+recriá-la (ver docs/QUALIDADE.md).
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from sqlalchemy import Column, Engine, Float, Integer, MetaData, String, Table, Text, create_engine
+from sqlalchemy.pool import StaticPool
+
+URL_PADRAO = "sqlite:///hub.db"
+
+metadados = MetaData()
+
+tentativas = Table(
+    "tentativas",
+    metadados,
+    # `seq` guarda a ordem de gravação; o histórico lista do mais novo para o mais antigo.
+    Column("seq", Integer, primary_key=True, autoincrement=True),
+    Column("id", String(36), nullable=False, unique=True),
+    Column("canal", String(20), nullable=False, index=True),
+    Column("destino", Text, nullable=False),
+    Column("status", String(20), nullable=False, index=True),
+    Column("latencia_ms", Float, nullable=False),
+    Column("erro", Text, nullable=True),
+    Column("timestamp", String(40), nullable=False),
+)
+
+
+def normalizar_url(url: Optional[str]) -> str:
+    """Usa o SQLite local sem URL e põe o driver psycopg nas URLs do PostgreSQL.
+
+    O Render entrega `postgres://...`, que o SQLAlchemy 2 não aceita, e
+    `postgresql://` escolheria o driver psycopg2, que não está instalado.
+    """
+    url = (url or "").strip() or URL_PADRAO
+    for prefixo in ("postgres://", "postgresql://"):
+        if url.startswith(prefixo):
+            return "postgresql+psycopg://" + url[len(prefixo):]
+    return url
+
+
+def criar_engine(url: Optional[str] = None) -> Engine:
+    """Cria a engine para a URL informada (ou a padrão) e garante o esquema."""
+    url = normalizar_url(url)
+    if url.startswith("sqlite"):
+        engine = _engine_sqlite(url)
+    else:
+        # pool_pre_ping: o Render gratuito suspende a instância e derruba conexões ociosas.
+        engine = create_engine(url, pool_pre_ping=True)
+    metadados.create_all(engine)
+    return engine
+
+
+def _engine_sqlite(url: str) -> Engine:
+    # O envio grava em segundo plano (outra thread), então a conexão não pode ficar presa à thread.
+    argumentos = {"check_same_thread": False}
+    if url in ("sqlite://", "sqlite:///:memory:"):
+        # Em memória, uma conexão única: senão cada thread veria um banco vazio diferente.
+        return create_engine(url, connect_args=argumentos, poolclass=StaticPool)
+    return create_engine(url, connect_args=argumentos)

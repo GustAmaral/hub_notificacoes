@@ -44,3 +44,7 @@ htmlcov/
 # Logs
 *.log
 tentativas.json
+
+# Banco local (SQLite) usado sem DATABASE_URL
+hub.db
+hub.db-journal
