@@ -11,8 +11,8 @@ def test_demo_rotulo_de_status_desconhecido():
     assert demo.rotulo_do_status("Xyz") == "desconhecido"
 
 def test_demo_montar_aviso():
-    texto = demo.montar_aviso("Deploy", "versão nova no ar", "discord", "#geral", "alta")
-    assert texto == "[!] Deploy: versão nova no ar (discord -> #geral)"
+    aviso = demo.Aviso("Deploy", "versão nova no ar", "discord", "#geral", "alta")
+    assert demo.montar_aviso(aviso) == "[!] Deploy: versão nova no ar (discord -> #geral)"
 
 def test_demo_resumo_do_dia():
     resumo = demo.resumo_do_dia([("discord", "Entregue"), ("email", "Falhou"), ("discord", "Entregue")])
