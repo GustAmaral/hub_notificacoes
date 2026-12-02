@@ -107,14 +107,14 @@ mantê-las em faixas saudáveis:
 O pipeline detecta seis smells (God Class, Código Duplicado, Variável Global, Objeto Mutável, Método Longo e
 Muitos Parâmetros) e abre uma issue por ocorrência. Regras, métricas e limiares estão em `docs/SMELLS.md`.
 
-Ocorrências conhecidas, todas com issue aberta e sem bloquear o MVP:
+Ocorrências registradas pelo pipeline. Desde a integração da #61 o detector não encontra nenhuma:
 
 | Issue | Smell | Situação |
 |-------|-------|----------|
-| #33 | Método Longo: `criar_app` | Ainda detectado |
-| #34 | Método Longo: `criar_app.enviar_notificacao` | Ainda detectado |
+| #33 | Método Longo: `criar_app` | Resolvido: `criar_app` só monta a app; a rota foi para `rotas_notificacoes.py` |
+| #34 | Método Longo: `criar_app.enviar_notificacao` | Resolvido: erros de domínio viram HTTP por tabela (`STATUS_POR_ERRO`) |
 | #35 | Método Longo: `EnviarNotificacao.executar` | Não é mais detectado desde a A3 (`aceitar`/`entregar`) |
-| #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Ainda detectado |
-| #37 | Muitos Parâmetros: `Notificacao.nova` | Ainda detectado |
+| #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Resolvido: o resultado do envio foi agrupado em `ResultadoEnvio` |
+| #37 | Muitos Parâmetros: `Notificacao.nova` | Resolvido: canal e destino agrupados no Value Object `Rota` |
 
 Rodar `python tools/detectar_smells.py src` mostra a lista atual.
