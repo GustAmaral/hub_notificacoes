@@ -11,7 +11,7 @@ from __future__ import annotations
 import time
 from typing import Dict, Set
 
-from src.application.dto import EntradaNotificacao, SaidaNotificacao
+from src.application.dto import EntradaNotificacao, ResultadoEnvio, SaidaNotificacao
 from src.domain.entidades import Notificacao, StatusNotificacao, Tentativa, StatusTentativa
 from src.domain.excecoes import (
     ChaveInvalidaErro,
@@ -70,14 +70,8 @@ class EnviarNotificacao:
         """
         adaptador = self._resolver_adaptador(notificacao.canal)
         mensagem_formatada = adaptador.formatar(notificacao.conteudo, notificacao.destino)
-        entregue, latencia_ms, erro = self._enviar(adaptador, mensagem_formatada, notificacao.destino)
-        return self._registrar_tentativa(
-            canal=notificacao.canal,
-            destino=notificacao.destino,
-            entregue=entregue,
-            latencia_ms=latencia_ms,
-            erro=erro,
-        )
+        resultado = self._enviar(adaptador, mensagem_formatada, notificacao.destino)
+        return self._registrar_tentativa(notificacao, resultado)
 
     # --- etapas privadas, cada uma com uma única responsabilidade ---
 
@@ -115,31 +109,20 @@ class EnviarNotificacao:
             raise CanalNaoSuportadoErro(f"Nenhum adaptador para o canal: {nome_canal!r}")
         return adaptador
 
-    def _enviar(
-        self, adaptador: CanalAdapter, mensagem: str, destino: str
-    ) -> tuple[bool, float, str | None]:
+    def _enviar(self, adaptador: CanalAdapter, mensagem: str, destino: str) -> ResultadoEnvio:
         inicio = time.perf_counter()
         try:
-            sucesso = adaptador.enviar(mensagem, destino)
+            entregue, erro = adaptador.enviar(mensagem, destino), None
         except Exception as exc:  # provedor externo indisponível
-            latencia_ms = (time.perf_counter() - inicio) * 1000
-            return False, latencia_ms, str(exc)
-        latencia_ms = (time.perf_counter() - inicio) * 1000
-        return sucesso, latencia_ms, None
+            entregue, erro = False, str(exc)
+        return ResultadoEnvio(entregue=entregue, latencia_ms=(time.perf_counter() - inicio) * 1000, erro=erro)
 
-    def _registrar_tentativa(
-        self,
-        *,
-        canal: str,
-        destino: str,
-        entregue: bool,
-        latencia_ms: float,
-        erro: str | None,
-    ) -> Tentativa:
-        if entregue:
+    def _registrar_tentativa(self, notificacao: Notificacao, resultado: ResultadoEnvio) -> Tentativa:
+        canal, destino, latencia_ms = notificacao.canal, notificacao.destino, resultado.latencia_ms
+        if resultado.entregue:
             tentativa = Tentativa.registrar_sucesso(canal, destino, latencia_ms)
         else:
-            tentativa = Tentativa.registrar_falha(canal, destino, latencia_ms, erro or "erro desconhecido")
+            tentativa = Tentativa.registrar_falha(canal, destino, latencia_ms, resultado.erro or "erro desconhecido")
         self._repositorio.salvar(tentativa)
         return tentativa
 
