@@ -55,10 +55,14 @@ pip install -e ".[dev]"
 ### Executar a API
 ```bash
 source .venv/bin/activate
+export HUB_API_KEYS=chave-dev-1,chave-dev-2
 uvicorn src.api.main:app --reload
 ```
 
 A API estará disponível em `http://localhost:8000` com documentação interativa em `/docs` (OpenAPI/Swagger).
+
+As chaves aceitas em `POST /notificacoes` vêm da variável `HUB_API_KEYS` (separadas por vírgula). Sem ela,
+nenhuma chave é aceita e todo envio recebe `401`. As demais variáveis estão em [`docs/API.md`](docs/API.md).
 
 ### Executar os testes
 ```bash
@@ -68,17 +72,27 @@ pytest
 
 ## Exemplo de requisição
 
+A API Key vai no header `X-API-Key` e deve ser uma das chaves de `HUB_API_KEYS`:
+
 ```http
 POST /notificacoes
 Content-Type: application/json
+X-API-Key: chave-dev-1
 
 {
-  "api_key": "chave-valida-exemplo",
   "canal": "discord",
   "destino": "https://discord.com/api/webhooks/...",
   "conteudo": "Olá, esta é uma notificação de teste!",
   "tipo": "alerta"
 }
+```
+
+Com `curl`:
+```bash
+curl -X POST http://localhost:8000/notificacoes \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: chave-dev-1" \
+  -d '{"canal": "discord", "destino": "https://discord.com/api/webhooks/...", "conteudo": "Olá!", "tipo": "alerta"}'
 ```
 
 Resposta de sucesso (`202 Accepted`):
@@ -89,6 +103,8 @@ Resposta de sucesso (`202 Accepted`):
   "notificacao_id": "<uuid>"
 }
 ```
+
+Sem o header `X-API-Key`, ou com uma chave que não está em `HUB_API_KEYS`, a resposta é `401 Unauthorized`.
 
 ## Estrutura do projeto
 
