@@ -1,5 +1,8 @@
 """Fixtures compartilhadas para a suíte de testes unitários."""
 
+from datetime import datetime, timezone
+from uuid import uuid4
+
 import httpx
 import pytest
 
@@ -89,7 +92,6 @@ def caso_uso(repositorio, adaptador_discord, adaptador_email):
             "discord": adaptador_discord,
             "email": adaptador_email,
         },
-        chaves_validas={"chave-valida-exemplo"},
     )
 
 
@@ -124,3 +126,28 @@ def adapter_falso_sucesso():
 def adapter_falso_falha():
     """Adaptador falso que sempre falha (suporta canal 'discord')."""
     return AdapterFalso(canal="discord", falhar=True)
+
+
+def autenticador_com_chaves(*chaves, canais=("discord", "email"), limite=1000):
+    """AutenticadorDeChaves com uma aplicação ativa e as chaves em claro informadas.
+
+    Substitui o antigo HUB_API_KEYS nos testes: as chaves entram no repositório
+    só como hash, como as geradas pelo painel (#72).
+    """
+    from src.application.autenticador import AutenticadorDeChaves
+    from src.application.limitador import LimitadorDeRequisicoes
+    from src.domain.api_key import ApiKey, PoliticaDaChave, hash_da_chave
+    from src.domain.aplicacao import Aplicacao
+    from src.infrastructure.repositorio_api_keys import RepositorioApiKeysEmMemoria
+    from src.infrastructure.repositorio_aplicacoes import RepositorioAplicacoesEmMemoria
+
+    aplicacoes, repositorio = RepositorioAplicacoesEmMemoria(), RepositorioApiKeysEmMemoria()
+    aplicacao = Aplicacao.nova("Aplicação de teste")
+    aplicacoes.salvar(aplicacao)
+    politica = PoliticaDaChave.criar(canais, limite)
+    for chave in chaves:
+        repositorio.salvar(ApiKey(
+            id=str(uuid4()), aplicacao_id=aplicacao.id, prefixo=chave[:17], hash=hash_da_chave(chave),
+            politica=politica, criada_em=datetime.now(timezone.utc),
+        ))
+    return AutenticadorDeChaves(chaves=repositorio, aplicacoes=aplicacoes, limitador=LimitadorDeRequisicoes())

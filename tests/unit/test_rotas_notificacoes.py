@@ -24,7 +24,6 @@ def _caso_uso():
     return EnviarNotificacao(
         repositorio=RepositorioTentativasEmMemoria(),
         adaptadores={"discord": AdapterFalso(canal="discord")},
-        chaves_validas={"k"},
     )
 
 

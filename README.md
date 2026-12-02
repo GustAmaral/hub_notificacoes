@@ -50,7 +50,6 @@ Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e
 
 | Variável | Para quê |
 |----------|----------|
-| `HUB_API_KEYS` | Chaves aceitas em `POST /notificacoes`, separadas por vírgula. Sem ela, todo envio recebe `401` |
 | `ADMIN_TOKEN` | Token do administrador (histórico, estatísticas e login do painel). Sem ele, as consultas negam tudo |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando o envio para o Discord não informa `destino` (opcional) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURITY` | Envio real de e-mail (opcional). Sem `SMTP_HOST`, o e-mail é simulado |
@@ -73,7 +72,6 @@ pip install -e ".[dev]"
 ### Executar a API e o painel
 ```bash
 source .venv/bin/activate
-export HUB_API_KEYS=chave-dev-1,chave-dev-2
 export ADMIN_TOKEN=dev
 uvicorn src.api.main:app --reload
 ```
@@ -86,7 +84,7 @@ As variáveis são lidas quando o servidor sobe; depois de mudá-las, reinicie o
 ### Executar com Docker
 ```bash
 docker build -t hub-notificacoes .
-docker run -p 8000:8000 -e HUB_API_KEYS=chave-dev-1 -e ADMIN_TOKEN=dev hub-notificacoes
+docker run -p 8000:8000 -e ADMIN_TOKEN=dev hub-notificacoes
 ```
 
 ### Executar os testes
@@ -100,12 +98,12 @@ Os testes não acessam a rede: o Discord é simulado com `httpx.MockTransport`, 
 
 ## Exemplo de requisição
 
-A API Key vai no header `X-API-Key` e deve ser uma das chaves de `HUB_API_KEYS`:
+A API Key vai no header `X-API-Key`. As chaves (`hub_live_...`) são geradas pelo administrador (`POST /api-keys`, #72) e guardadas só como hash; cada uma tem canais permitidos, limite por minuto e validade:
 
 ```http
 POST /notificacoes
 Content-Type: application/json
-X-API-Key: chave-dev-1
+X-API-Key: hub_live_...
 
 {
   "canal": "discord",
@@ -143,7 +141,9 @@ curl -H "X-Admin-Token: dev" http://localhost:8000/estatisticas
 |----------|--------|
 | `202` | Chave, payload, canal e destino válidos |
 | `400` | Canal não suportado |
-| `401` | Sem header `X-API-Key` ou chave fora de `HUB_API_KEYS` |
+| `401` | Sem header `X-API-Key`, ou chave inexistente, revogada, expirada ou de aplicação desativada |
+| `403` | Canal fora dos canais permitidos da chave (RN02) |
+| `429` | Acima do limite por minuto da chave; o header `Retry-After` diz quantos segundos esperar |
 | `422` | Payload incompleto, destino ausente sem padrão ou destino recusado (webhook fora do Discord, e-mail inválido) |
 
 ## Painel web

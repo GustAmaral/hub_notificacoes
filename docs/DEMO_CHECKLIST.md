@@ -3,13 +3,13 @@
 Roteiro para conferir o painel em produção (Render) antes e durante a apresentação. Cobre os quatro
 fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o resultado observado.
 
-> **Credenciais:** a URL do webhook do Discord, o `ADMIN_TOKEN` e as chaves de `HUB_API_KEYS` não podem
+> **Credenciais:** a URL do webhook do Discord, o `ADMIN_TOKEN` e as API Keys (`hub_live_...`) não podem
 > aparecer em commit, print ou slide. No painel, os campos de token, chave e webhook ficam ocultos; não
 > abra o `/docs` nem o painel do Render na tela projetada.
 
 ## 0. Preparação
 
-- [ ] No Render, as variáveis estão definidas: `ADMIN_TOKEN`, `HUB_API_KEYS` e, se a A6 já estiver no
+- [ ] No Render, as variáveis estão definidas: `ADMIN_TOKEN` e, se a A6 já estiver no
       ar, `DISCORD_WEBHOOK_URL` (ver `docs/API.md`).
 - [ ] O último deploy terminou e `https://<app>.onrender.com/health` responde `{"status": "ok"}`.
 - [ ] `https://<app>.onrender.com/versao` mostra o commit esperado, o mesmo do último merge na `main`.
@@ -32,7 +32,7 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
 | 2.1 | Canal **Discord**, mensagem de teste, chave de API **errada** | Cartão vermelho "Chave de API recusada" | [ ] |
-| 2.2 | Mesma coisa com uma chave de `HUB_API_KEYS` | Cartão verde **"Notificação aceita"** com o `id` | [ ] |
+| 2.2 | Mesma coisa com uma API Key ativa, gerada no painel | Cartão verde **"Notificação aceita"** com o `id` | [ ] |
 | 2.3 | Olhar o canal do Discord | A mensagem chega, enviada por "Hub Notificacoes" | [ ] |
 | 2.4 | Canal **E-mail**, destino `teste@exemplo.com` | "Notificação aceita". Com `SMTP_HOST` no Render, a mensagem chega na caixa de entrada; sem ele, **dizer na apresentação que o e-mail é simulado** | [ ] |
 | 2.5 | Canal **E-mail** sem destino | Cartão vermelho "Dados incompletos ou inválidos" com o campo que falta | [ ] |

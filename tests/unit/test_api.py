@@ -14,13 +14,12 @@ import time
 
 from httpx import ASGITransport, AsyncClient
 
-from src.api.autenticacao import carregar_chaves_api
 from src.api.main import criar_app
 from src.application.caso_uso import EnviarNotificacao
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
-from tests.conftest import AdapterFalso
+from tests.conftest import AdapterFalso, autenticador_com_chaves
 
-CHAVE_VALIDA = "chave-valida"
+CHAVE_VALIDA = "hub_live_chave-valida-de-teste"
 
 PAYLOAD_VALIDO = {
     "canal": "discord",
@@ -34,9 +33,8 @@ def _montar_app(adaptador, repositorio=None):
     caso_uso = EnviarNotificacao(
         repositorio=repositorio if repositorio is not None else RepositorioTentativasEmMemoria(),
         adaptadores={adaptador.canal: adaptador},
-        chaves_validas={CHAVE_VALIDA},
     )
-    return criar_app(caso_uso=caso_uso)
+    return criar_app(caso_uso=caso_uso, autenticador=autenticador_com_chaves(CHAVE_VALIDA))
 
 
 async def _post(app, payload, api_key=CHAVE_VALIDA):
@@ -217,32 +215,63 @@ class TestAutenticacaoPorHeader:
         assert "api_key" not in esquema["components"]["schemas"]["NotificacaoRequest"]["properties"]
 
 
-class TestChavesPorVariavelDeAmbiente:
-    """RNF03: as chaves vêm de HUB_API_KEYS; nenhuma fica fixa no código."""
+class TestSemChavesNoAmbiente:
+    """RNF03: nenhuma chave vem do código nem de variável de ambiente (#73)."""
 
-    def test_chaves_lidas_separadas_por_virgula(self, monkeypatch):
-        monkeypatch.setenv("HUB_API_KEYS", "chave-a, chave-b ,,chave-c,")
-
-        assert carregar_chaves_api() == {"chave-a", "chave-b", "chave-c"}
-
-    def test_sem_variavel_nenhuma_chave_e_aceita(self, monkeypatch):
-        monkeypatch.delenv("HUB_API_KEYS", raising=False)
-
-        assert carregar_chaves_api() == frozenset()
-
-    def test_app_padrao_aceita_chave_da_variavel(self, monkeypatch):
-        monkeypatch.setenv("HUB_API_KEYS", "chave-do-ambiente,outra")
+    def test_rnf03_hub_api_keys_nao_autentica_mais(self, monkeypatch):
+        monkeypatch.setenv("HUB_API_KEYS", "chave-do-ambiente")
         app = criar_app()
 
-        # O app padrão usa o DiscordAdapter real, que só aceita webhooks do Discord (A6).
-        payload = {**PAYLOAD_VALIDO, "destino": "https://discord.com/api/webhooks/1/abc"}
-        assert _run(_post(app, payload, api_key="outra")).status_code == 202
-        assert _run(_post(app, payload, api_key="chave-valida")).status_code == 401
+        assert _run(_post(app, PAYLOAD_VALIDO, api_key="chave-do-ambiente")).status_code == 401
 
-    def test_chave_fixa_antiga_nao_e_mais_aceita(self, monkeypatch):
-        monkeypatch.delenv("HUB_API_KEYS", raising=False)
-        app = criar_app()
+    def test_rnf03_chave_fixa_antiga_nao_e_aceita(self):
+        assert _run(_post(criar_app(), PAYLOAD_VALIDO, api_key="chave-valida-exemplo")).status_code == 401
 
-        resposta = _run(_post(app, PAYLOAD_VALIDO, api_key="chave-valida-exemplo"))
+
+class TestAutenticacaoPelaApiKeyPersistida:
+    """#73: 401, 403 (RN02) e 429 com Retry-After no POST /notificacoes."""
+
+    def _app(self, adaptador, **politica):
+        autenticador = autenticador_com_chaves(CHAVE_VALIDA, **politica)
+        caso_uso = EnviarNotificacao(repositorio=RepositorioTentativasEmMemoria(), adaptadores={adaptador.canal: adaptador})
+        return criar_app(caso_uso=caso_uso, autenticador=autenticador), autenticador
+
+    def test_rn02_canal_fora_da_politica_responde_403_sem_enviar(self, adapter_falso_sucesso):
+        app, _ = self._app(adapter_falso_sucesso, canais=["email"])
+
+        resposta = _run(_post(app, PAYLOAD_VALIDO))
+
+        assert resposta.status_code == 403
+        assert "discord" in resposta.json()["detail"]
+        assert adapter_falso_sucesso.enviou is False
+
+    def test_rf11_acima_do_limite_responde_429_com_retry_after(self, adapter_falso_sucesso):
+        app, _ = self._app(adapter_falso_sucesso, limite=1)
+
+        assert _run(_post(app, PAYLOAD_VALIDO)).status_code == 202
+        resposta = _run(_post(app, PAYLOAD_VALIDO))
+
+        assert resposta.status_code == 429
+        assert 1 <= int(resposta.headers["Retry-After"]) <= 60
+
+    def test_rn06_chave_revogada_responde_401(self, adapter_falso_sucesso):
+        app, autenticador = self._app(adapter_falso_sucesso)
+        [api_key] = autenticador._chaves.listar()
+        autenticador._chaves.salvar(api_key.revogar())
+
+        resposta = _run(_post(app, PAYLOAD_VALIDO))
 
         assert resposta.status_code == 401
+        assert CHAVE_VALIDA not in resposta.text
+
+    def test_rnf03_notificacao_guarda_so_o_prefixo_da_chave(self, adapter_falso_sucesso):
+        app, autenticador = self._app(adapter_falso_sucesso)
+        aceitas = []
+        original = app.state.caso_uso.aceitar
+        app.state.caso_uso.aceitar = lambda entrada: aceitas.append(entrada) or original(entrada)
+
+        assert _run(_post(app, PAYLOAD_VALIDO)).status_code == 202
+
+        [api_key] = autenticador._chaves.listar()
+        assert aceitas[0].api_key == api_key.prefixo != CHAVE_VALIDA
+        assert api_key.ultimo_uso is not None

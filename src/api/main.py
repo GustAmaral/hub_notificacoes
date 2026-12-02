@@ -16,11 +16,14 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from src.api import rotas_admin, rotas_notificacoes, rotas_sistema
-from src.api.autenticacao import carregar_chaves_api
 from src.api.rotas_notificacoes import NotificacaoRequest, NotificacaoResponse
+from src.application.autenticador import AutenticadorDeChaves
 from src.application.caso_uso import EnviarNotificacao
+from src.application.limitador import LimitadorDeRequisicoes
 from src.application.gerenciador_historico import GerenciadorHistorico
 from src.adapters.discord_adapter import DiscordAdapter
+from src.infrastructure.repositorio_api_keys import RepositorioApiKeysEmMemoria
+from src.infrastructure.repositorio_aplicacoes import RepositorioAplicacoesEmMemoria
 from src.adapters.email_adapter import ConfigSmtp, EmailAdapter
 from src.infrastructure.repositorio_tentativas import (
     RepositorioTentativas,
@@ -41,13 +44,25 @@ def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotifica
             "discord": DiscordAdapter(webhook_padrao=os.environ.get("DISCORD_WEBHOOK_URL")),
             "email": EmailAdapter(config=ConfigSmtp.do_ambiente()),
         },
-        chaves_validas=carregar_chaves_api(),
+    )
+
+
+def _criar_autenticador_padrao() -> AutenticadorDeChaves:
+    """Autenticador sobre os repositórios de chaves e aplicações.
+
+    Em memória até a persistência do #62; as chaves são geradas no painel (#72).
+    """
+    return AutenticadorDeChaves(
+        chaves=RepositorioApiKeysEmMemoria(),
+        aplicacoes=RepositorioAplicacoesEmMemoria(),
+        limitador=LimitadorDeRequisicoes(),
     )
 
 
 def criar_app(
     caso_uso: Optional[EnviarNotificacao] = None,
     repositorio: Optional[RepositorioTentativas] = None,
+    autenticador: Optional[AutenticadorDeChaves] = None,
 ) -> FastAPI:
     """Cria a aplicação FastAPI com o caso de uso injetado.
 
@@ -64,6 +79,7 @@ def criar_app(
 
     repositorio = repositorio if repositorio is not None else RepositorioTentativasEmMemoria()
     app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.autenticador = autenticador or _criar_autenticador_padrao()
     app.state.historico = GerenciadorHistorico(repositorio)
     for rotas in (rotas_sistema, rotas_admin, rotas_notificacoes):
         app.include_router(rotas.router)

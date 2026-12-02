@@ -113,7 +113,6 @@ class TestEnvio:
         caso_uso = EnviarNotificacao(
             repositorio=repositorio,
             adaptadores={"email": EmailAdapter(CONFIG, conectar=SmtpFalso(smtplib.SMTPDataError(554, b"x")))},
-            chaves_validas={"k"},
         )
         entrada = EntradaNotificacao(api_key="k", canal="email", destino="ana@exemplo.com", conteudo="Olá", tipo="t")
 

@@ -14,7 +14,6 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 | Variável | Uso | Desenvolvimento local |
 |---|---|---|
 | `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
-| `HUB_API_KEYS` | Chaves de cliente (header `X-API-Key`), separadas por vírgula. Sem ela, `POST /notificacoes` recusa tudo com `401` | `export HUB_API_KEYS=chave-dev-1,chave-dev-2` |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando um envio para o Discord não informa `destino` (A6). Também precisa ser `https://discord.com/api/webhooks/...`. É credencial: só no painel do Render, nunca em commit | opcional |
 | `SMTP_HOST` | Servidor SMTP do canal e-mail (B8). **Sem ela, o e-mail é simulado** (sempre "entregue", nada sai) | opcional |
 | `SMTP_PORT` | Porta do SMTP (padrão `587`; `465` liga SSL) | opcional |
@@ -23,7 +22,7 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 | `SMTP_SECURITY` | `starttls` (padrão), `ssl` (padrão na porta 465) ou `nenhuma` | opcional |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
-Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
+Rodar localmente: `ADMIN_TOKEN=dev uvicorn src.api.main:app --reload` e abrir
 `http://localhost:8000/painel/`. As variáveis são lidas na inicialização; depois de mudá-las, reinicie o servidor.
 
 ## Endpoints
@@ -60,7 +59,9 @@ Header `X-Admin-Token`. `200`:
 `canal_mais_usado` é `null`, `total_por_canal` é `{}` e os números são 0.
 
 ### `POST /notificacoes`
-Header `X-API-Key` com uma das chaves de `HUB_API_KEYS`. O corpo não leva a chave.
+Header `X-API-Key` com uma API Key gerada pelo administrador (#72); o Hub guarda só o hash e o prefixo. O corpo não leva a chave.
+Checagens, nesta ordem (#73): chave inexistente, revogada, expirada ou de aplicação desativada → `401`; canal fora dos
+permitidos da chave → `403` (RN02); acima do limite por minuto da chave → `429` com header `Retry-After` (#74).
 Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": "..."}`
 `destino` é opcional no Discord: sem ele, vale `DISCORD_WEBHOOK_URL`. No e-mail é obrigatório e precisa ser
 um endereço válido (`nome@dominio.com`); caso contrário, `422`.

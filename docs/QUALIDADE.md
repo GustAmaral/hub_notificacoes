@@ -83,17 +83,18 @@ mantê-las em faixas saudáveis:
    trocar por persistência real sem impacto no caso de uso. O histórico zera quando o servidor
    reinicia, inclusive a cada deploy. Um único repositório é compartilhado pelo envio e pelas
    consultas (`criar_app`).
-3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.
-   As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
-   (`src/api/autenticacao.py`) e injetadas no caso de uso, que aplica a regra RN01. O cliente envia a
-   chave no header `X-API-Key`.
+3. **API Keys persistidas (#71, #73).** O cliente envia a chave no header `X-API-Key`; o Hub guarda só o
+   SHA-256 e o prefixo (RNF03) e procura pelo hash. O `AutenticadorDeChaves` (`src/application/autenticador.py`)
+   recusa chave inexistente, revogada, expirada ou de aplicação desativada (401, RN01, RN06), canal fora da
+   política (403, RN02) e excesso do limite por minuto (429 com `Retry-After`), e registra o último uso.
+   Nenhuma chave fica no código nem em variável de ambiente.
 4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida e cria a
    notificação sem rede, e `entregar` chama o provedor e registra a tentativa. O endpoint responde 202
    logo depois de `aceitar` e agenda `entregar` em `BackgroundTasks`. As tarefas rodam no mesmo
    processo: se o servidor cair antes da entrega, ela se perde. A fila persistente (RNF02) e o reenvio
    automático (UC06) ficam para a próxima fase.
 5. **Segurança por padrão (RNF03).**
-   - **Falha fechada:** sem `HUB_API_KEYS` ou `ADMIN_TOKEN`, as rotas recusam tudo.
+   - **Falha fechada:** sem API Key cadastrada ou sem `ADMIN_TOKEN`, as rotas recusam tudo.
    - O token de administrador é comparado com `secrets.compare_digest`.
    - As consultas só devolvem o destino mascarado (`src/application/mascaramento.py`).
    - O destino do Discord é restrito a `https://discord.com` e `discordapp.com` em `/api/webhooks/...`, inclusive o `DISCORD_WEBHOOK_URL`, o que impede usar o Hub para chamar outros servidores (SSRF).
