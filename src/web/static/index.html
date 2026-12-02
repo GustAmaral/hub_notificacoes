@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hub Unificado — Painel</title>
+</head>
+<body>
+  <h1>Hub Unificado</h1>
+  <p>Painel em construção. Versão em execução: <span id="versao">carregando…</span></p>
+  <script>
+    fetch("/versao").then(r => r.json()).then(v => {
+      document.getElementById("versao").textContent = v.versao + " (" + v.commit.slice(0, 7) + ")";
+    });
+  </script>
+</body>
+</html>
