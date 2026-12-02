@@ -1,7 +1,7 @@
 /* Núcleo do painel: sessão do administrador, navegação por abas e versão.
  *
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
- * e é ativada pelo hash da URL (#aplicacoes, #enviar, #historico,
+ * e é ativada pelo hash da URL (#aplicacoes, #chaves, #enviar, #historico,
  * #estatisticas), o que mantém a aba depois de recarregar a página. O que
  * vem depois de uma barra (#aplicacoes/nova) fica para a própria tela.
  * A sessão é o cookie HttpOnly que a API grava no login (#66): o
@@ -11,7 +11,7 @@
 "use strict";
 
 const Painel = (() => {
-  const TELAS = ["aplicacoes", "enviar", "historico", "estatisticas"];
+  const TELAS = ["aplicacoes", "chaves", "enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
   const ganchos = {};
   let telaAberta = null;

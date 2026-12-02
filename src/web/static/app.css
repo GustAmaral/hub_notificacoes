@@ -452,3 +452,31 @@ a.botao {
     grid-template-columns: 1fr;
   }
 }
+
+/* --- API Keys (E04 e E05) --- */
+
+.badge-revogada { color: var(--erro); background: var(--erro-suave); }
+.badge-expirada { color: var(--aviso); background: var(--aviso-suave); }
+.tabela .prefixo { font-family: var(--fonte-mono); white-space: nowrap; }
+.nota-rodape { color: var(--texto-suave); font-size: 0.85rem; margin-top: 1rem; }
+
+.grupo-opcoes {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+}
+
+.grupo-opcoes legend { width: 100%; margin-bottom: 0.35rem; }
+
+.chave-gerada {
+  background: var(--aviso-suave);
+  border-color: var(--aviso);
+}
+
+.chave-gerada h2 { color: var(--aviso); font-size: 1rem; margin: 0 0 0.5rem; }
+.chave-gerada p { margin: 0 0 0.75rem; }
+.chave-valor { width: 100%; font-family: var(--fonte-mono); }
+.copiado { color: var(--sucesso); align-self: center; font-size: 0.9rem; }
