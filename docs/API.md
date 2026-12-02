@@ -123,5 +123,24 @@ Página: `{"itens": [aplicação...], "total", "pagina", "por_pagina"}`, em orde
 - Desativar a aplicação faz todas as suas chaves deixarem de autenticar, sem revogá-las: reativar
   a aplicação as libera de novo. Revogar uma chave é definitivo (RN06).
 
+### API Keys: `/api-keys` (#72, RF11, UC03, RN06)
+Todas exigem a sessão do administrador; sem ela, `401`. As chaves ficam em memória por enquanto.
+
+| Método e caminho | Corpo | Resposta |
+|---|---|---|
+| `POST /api-keys` | `{"aplicacao_id", "canais": ["discord", "email"], "limite_por_minuto"?, "expira_em"?}` | `201` chave gerada; `404` aplicação inexistente; `409` aplicação inativa; `422` |
+| `GET /api-keys?aplicacao_id=&status=ativa\|expirada\|revogada` | — | `200` lista de chaves, das mais novas para as mais antigas |
+| `POST /api-keys/{id}/revogar` | — | `200` chave; `404` |
+
+Chave: `{"id", "prefixo", "aplicacao_id", "aplicacao_nome", "status", "canais", "limite_por_minuto",
+"expira_em", "ultimo_uso", "criada_em", "revogada_em"}`. A chave gerada traz também `"chave"`.
+
+- **A chave em claro (`hub_live_...`) aparece só na resposta do `POST`**, que vem com
+  `Cache-Control: no-store`. Depois disso a API mostra apenas o `prefixo`; o hash nunca é devolvido (RN06, RNF03).
+- `canais` precisa de ao menos um canal suportado; `limite_por_minuto` é inteiro maior que zero (padrão 60).
+- `expira_em` é uma data (`AAAA-MM-DD`) no futuro; a chave vale até 23:59:59 UTC desse dia. Sem ela, não expira.
+- `status` é `revogada`, `expirada` ou `ativa`, nessa prioridade.
+- Revogar é definitivo e revogar de novo mantém a data da primeira revogação.
+
 ### `/painel/`
 Painel web estático (`src/web/static`), de responsabilidade do front-end.
