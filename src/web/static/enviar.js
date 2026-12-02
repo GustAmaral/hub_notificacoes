@@ -10,7 +10,7 @@
     discord: {
       rotulo: "URL do webhook",
       tipo: "password",
-      ajuda: "Opcional se o servidor tiver DISCORD_WEBHOOK_URL. A URL é uma credencial: fica oculta na tela.",
+      ajuda: "Opcional se o Hub tiver um webhook padrão configurado. A URL é uma credencial: fica oculta na tela.",
     },
     email: {
       rotulo: "E-mail de destino",
