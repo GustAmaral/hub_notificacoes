@@ -56,3 +56,10 @@ def test_rf14_relatorio_resumido(historico):
     relatorio = historico.relatorio_resumido()
     assert "Total: 3" in relatorio
     assert "Canal mais usado: discord" in relatorio
+
+
+def test_rf13_consulta_mais_recentes_primeiro_com_filtros_combinados(historico):
+    assert [t.destino for t in historico.consultar()] == ["e1", "d2", "d1"]
+    assert [t.destino for t in historico.consultar(canal="discord", limite=1)] == ["d2"]
+    assert [t.destino for t in historico.consultar(status=StatusTentativa.FALHOU)] == ["e1"]
+    assert historico.consultar(canal="email", status=StatusTentativa.ENTREGUE) == []

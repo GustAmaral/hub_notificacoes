@@ -3,10 +3,10 @@
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
-> **Estado atual (tarefas A1 a A3):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
-> `/estatisticas` já respeitam o contrato e a autenticação, mas devolvem **dados fixos de exemplo**
-> até a tarefa A4. `POST /notificacoes` já autentica pelo header `X-API-Key` (A2) e entrega em segundo
-> plano depois do `202` (A3).
+> **Estado atual (tarefas A1 a A4):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
+> autentica pelo header `X-API-Key` (A2) e entrega em segundo plano depois do `202` (A3). `/historico` e
+> `/estatisticas` leem as tentativas reais gravadas pelo envio (A4). O histórico fica em memória: some
+> quando o servidor reinicia (a cada deploy no Render).
 
 ## Variáveis de ambiente
 
@@ -30,7 +30,7 @@ Sem autenticação. `200` `{"versao": "0.1.0", "commit": "<sha ou local>"}`.
 
 ### `GET /historico`
 Header `X-Admin-Token`. Query opcional: `canal`, `status` (`entregue` ou `falhou`), `limite` (1 a 500, padrão 50).
-`200`:
+Mais recentes primeiro. `200`:
 ```json
 [
   {"id": "a1", "canal": "discord", "destino_mascarado": "discord.com/…/a1b2",
@@ -38,7 +38,10 @@ Header `X-Admin-Token`. Query opcional: `canal`, `status` (`entregue` ou `falhou
    "timestamp": "2026-12-07T14:02:11+00:00"}
 ]
 ```
-`401` se o token faltar ou estiver errado. O destino completo nunca é devolvido.
+`401` se o token faltar ou estiver errado; `422` se `status` ou `limite` forem inválidos.
+O destino completo nunca é devolvido. `destino_mascarado` mostra só o host e os 4 últimos caracteres de
+uma URL (`discord.com/…/a1b2`), a primeira letra e o domínio de um e-mail (`c***@exemplo.com`) e os 4
+últimos caracteres de outros destinos (`…a1b2`).
 
 ### `GET /estatisticas`
 Header `X-Admin-Token`. `200`:
@@ -47,7 +50,8 @@ Header `X-Admin-Token`. `200`:
  "latencia_maxima_ms": 5012.0, "canal_mais_usado": "discord",
  "total_por_canal": {"discord": 2, "email": 2}}
 ```
-`taxa_sucesso` vai de 0 a 1. Com histórico vazio, `canal_mais_usado` é `null` e os números são 0.
+`taxa_sucesso` vai de 0 a 1 (4 casas); as latências têm 1 casa decimal. Com histórico vazio,
+`canal_mais_usado` é `null`, `total_por_canal` é `{}` e os números são 0.
 
 ### `POST /notificacoes`
 Header `X-API-Key` com uma das chaves de `HUB_API_KEYS`. O corpo não leva a chave.

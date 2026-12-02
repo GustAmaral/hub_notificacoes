@@ -1,8 +1,8 @@
 """Rotas administrativas de consulta: histórico e estatísticas (RF13, RF14).
 
-ESQUELETO (A1): devolvem dados fixos de exemplo para que o front-end possa
-ser integrado. A tarefa A4 troca os dados fixos por dados reais do repositório,
-mantendo exatamente o contrato publicado em docs/API.md.
+Leem o mesmo repositório em que o envio grava as tentativas (via
+`app.state.historico`, montado em `criar_app`) e seguem o contrato de
+docs/API.md. O destino completo nunca sai daqui: só `destino_mascarado`.
 """
 
 from __future__ import annotations
@@ -11,8 +11,12 @@ import os
 import secrets
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from pydantic import BaseModel
+
+from src.application.gerenciador_historico import GerenciadorHistorico
+from src.application.mascaramento import mascarar_destino
+from src.domain.entidades import StatusTentativa, Tentativa
 
 router = APIRouter(tags=["administração"])
 
@@ -25,6 +29,18 @@ class EntregaResponse(BaseModel):
     latencia_ms: float
     erro: Optional[str]
     timestamp: str
+
+    @classmethod
+    def de_tentativa(cls, tentativa: Tentativa) -> "EntregaResponse":
+        return cls(
+            id=tentativa.id,
+            canal=tentativa.canal,
+            destino_mascarado=mascarar_destino(tentativa.destino),
+            status=tentativa.status.value,
+            latencia_ms=round(tentativa.latencia_ms, 1),
+            erro=tentativa.erro,
+            timestamp=tentativa.timestamp,
+        )
 
 
 class EstatisticasResponse(BaseModel):
@@ -46,45 +62,39 @@ def exigir_admin(x_admin_token: Optional[str] = Header(default=None)) -> None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Token de administrador inválido")
 
 
-_HISTORICO_EXEMPLO = [
-    EntregaResponse(id="a1", canal="discord", destino_mascarado="discord.com/…/a1b2", status="entregue",
-                    latencia_ms=182.4, erro=None, timestamp="2026-12-07T14:02:11+00:00"),
-    EntregaResponse(id="a2", canal="email", destino_mascarado="c***@exemplo.com", status="falhou",
-                    latencia_ms=5012.0, erro="SMTP timeout", timestamp="2026-12-07T13:58:02+00:00"),
-    EntregaResponse(id="a3", canal="discord", destino_mascarado="discord.com/…/a1b2", status="entregue",
-                    latencia_ms=240.9, erro=None, timestamp="2026-12-07T13:40:45+00:00"),
-    EntregaResponse(id="a4", canal="email", destino_mascarado="m***@exemplo.com", status="entregue",
-                    latencia_ms=910.3, erro=None, timestamp="2026-12-07T12:15:30+00:00"),
-]
+def obter_historico(request: Request) -> GerenciadorHistorico:
+    return request.app.state.historico
 
 
 @router.get(
     "/historico",
     response_model=List[EntregaResponse],
     dependencies=[Depends(exigir_admin)],
-    summary="Histórico de tentativas de entrega (dados de exemplo no esqueleto)",
+    summary="Histórico de tentativas de entrega, mais recentes primeiro",
 )
 def historico(
     canal: Optional[str] = None,
-    status_entrega: Optional[str] = Query(default=None, alias="status"),
+    status_entrega: Optional[StatusTentativa] = Query(default=None, alias="status"),
     limite: int = Query(default=50, ge=1, le=500),
+    gerenciador: GerenciadorHistorico = Depends(obter_historico),
 ) -> List[EntregaResponse]:
-    itens = [e for e in _HISTORICO_EXEMPLO if canal in (None, e.canal) and status_entrega in (None, e.status)]
-    return itens[:limite]
+    tentativas = gerenciador.consultar(canal=canal, status=status_entrega, limite=limite)
+    return [EntregaResponse.de_tentativa(t) for t in tentativas]
 
 
 @router.get(
     "/estatisticas",
     response_model=EstatisticasResponse,
     dependencies=[Depends(exigir_admin)],
-    summary="Estatísticas de uso e latência (dados de exemplo no esqueleto)",
+    summary="Estatísticas de uso e latência",
 )
-def estatisticas() -> EstatisticasResponse:
+def estatisticas(gerenciador: GerenciadorHistorico = Depends(obter_historico)) -> EstatisticasResponse:
+    est = gerenciador.estatisticas()
     return EstatisticasResponse(
-        total=4,
-        taxa_sucesso=0.75,
-        latencia_media_ms=1086.4,
-        latencia_maxima_ms=5012.0,
-        canal_mais_usado="discord",
-        total_por_canal={"discord": 2, "email": 2},
+        total=est.total(),
+        taxa_sucesso=round(est.taxa_sucesso(), 4),
+        latencia_media_ms=round(est.latencia_media(), 1),
+        latencia_maxima_ms=round(est.latencia_maxima(), 1),
+        canal_mais_usado=est.canal_mais_usado(),
+        total_por_canal=est.total_por_canal(),
     )
