@@ -143,5 +143,32 @@ Chave: `{"id", "prefixo", "aplicacao_id", "aplicacao_nome", "status", "canais", 
 - `status` é `revogada`, `expirada` ou `ativa`, nessa prioridade.
 - Revogar é definitivo e revogar de novo mantém a data da primeira revogação.
 
+### Consulta de notificações: `GET /notificacoes` e `GET /notificacoes/{id}` (#80, #81, RF13, UC07)
+Exigem a sessão do administrador; sem ela, `401`. (O `POST /notificacoes` das aplicações usa a API Key.)
+
+**Lista (Q01):** `GET /notificacoes?aplicacao_id=&canal=&status=&de=AAAA-MM-DD&ate=AAAA-MM-DD&pagina=1&por_pagina=20`
+
+- Das mais novas para as mais antigas; `por_pagina` vai de 1 a 100.
+- `canal` e `status` valem por entrega: a notificação aparece se **alguma** entrega dela tiver aquele
+  canal e aquele estado. `status` é um estado da máquina do F1 (`entregue`, `falhou`, `reagendada`,
+  `falha_definitiva`, `enfileirada`, `em_envio`, `cancelada`...).
+- `de` e `ate` são dias em UTC, inclusivos; `de` depois de `ate` responde `422`.
+
+Resposta `200`: `{"itens": [notificação...], "total", "pagina", "por_pagina"}`, com a notificação:
+```json
+{"id": "…", "aplicacao_id": "…", "aplicacao_nome": "Loja Online", "chave_prefixo": "hub_live_8f2a91c4",
+ "tipo": "alerta", "conteudo": "Pedido 8841 enviado", "estado": "falhou", "tentativas": 2,
+ "criada_em": "2026-12-07T14:02:11+00:00",
+ "entregas": [{"id": "…", "canal": "discord", "destino_mascarado": "discord.com/…/a1b2", "estado": "entregue",
+               "tentativas": 1, "ultimo_erro": null, "proxima_tentativa_em": null, "atualizada_em": "…"}]}
+```
+`estado` resume as entregas: pendente de reenvio (falha definitiva, falhou, reagendada) pesa mais que em
+andamento, que pesa mais que entregue, que pesa mais que cancelada ou rejeitada. `tentativas` soma as
+tentativas das entregas. Notificações de antes do #77 têm `aplicacao_nome` igual a `(sem aplicação)`.
+
+**Detalhe (Q02):** `GET /notificacoes/{id}` devolve a mesma notificação, e cada entrega traz também
+`historico`: as tentativas da primeira para a última, com `status`, `latencia_ms`, `erro` e `timestamp`.
+Id inexistente: `404`. O destino só sai mascarado e a chave só pelo prefixo (RNF03).
+
 ### `/painel/`
 Painel web estático (`src/web/static`), de responsabilidade do front-end.

@@ -8,15 +8,15 @@ transição da máquina de estados; a notificação é gravada uma vez.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy import Engine, and_, exists, func, insert, select, update
 
 from src.domain.entidades import Notificacao, StatusNotificacao
 from src.domain.entrega import Entrega, EstadoEntrega
 from src.domain.value_objects import Rota
 from src.infrastructure.banco import entregas, notificacoes
-from src.infrastructure.repositorio_notificacoes import RepositorioNotificacoes
+from src.infrastructure.repositorio_notificacoes import FiltroNotificacoes, NotificacaoComEntregas, RepositorioNotificacoes
 
 
 def _texto(instante: Optional[datetime]) -> Optional[str]:
@@ -75,6 +75,46 @@ class RepositorioNotificacoesSql(RepositorioNotificacoes):
         consulta = select(entregas).where(entregas.c.notificacao_id == id_notificacao).order_by(entregas.c.seq)
         with self._engine.connect() as conexao:
             return [_para_entrega(linha) for linha in conexao.execute(consulta)]
+
+    def listar(self, filtro: FiltroNotificacoes) -> Tuple[List[NotificacaoComEntregas], int]:
+        condicoes = _condicoes(filtro)
+        pagina = (select(notificacoes).where(*condicoes).order_by(notificacoes.c.criada_em.desc())
+                  .limit(filtro.por_pagina).offset((filtro.pagina - 1) * filtro.por_pagina))
+        with self._engine.connect() as conexao:
+            total = conexao.execute(select(func.count()).select_from(notificacoes).where(*condicoes)).scalar_one()
+            lidas = [_para_notificacao(linha) for linha in conexao.execute(pagina)]
+            por_notificacao = _entregas_de(conexao, [n.id for n in lidas])
+        return [(n, por_notificacao.get(n.id, [])) for n in lidas], total
+
+
+def _condicoes(filtro: FiltroNotificacoes) -> list:
+    """WHERE da lista; canal e estado valem quando alguma entrega da notificação casa com os dois."""
+    condicoes = []
+    if filtro.aplicacao_id is not None:
+        condicoes.append(notificacoes.c.aplicacao_id == filtro.aplicacao_id)
+    if filtro.desde is not None:
+        condicoes.append(notificacoes.c.criada_em >= filtro.desde)
+    if filtro.antes_de is not None:
+        condicoes.append(notificacoes.c.criada_em < filtro.antes_de)
+    da_entrega = [entregas.c.notificacao_id == notificacoes.c.id]
+    if filtro.canal is not None:
+        da_entrega.append(entregas.c.canal == filtro.canal)
+    if filtro.estado is not None:
+        da_entrega.append(entregas.c.estado == filtro.estado.value)
+    if len(da_entrega) > 1:
+        condicoes.append(exists().where(and_(*da_entrega)))
+    return condicoes
+
+
+def _entregas_de(conexao, ids: List[str]) -> Dict[str, List[Entrega]]:
+    """Entregas de várias notificações numa consulta só, agrupadas pela notificação."""
+    agrupadas: Dict[str, List[Entrega]] = {}
+    if not ids:
+        return agrupadas
+    consulta = select(entregas).where(entregas.c.notificacao_id.in_(ids)).order_by(entregas.c.seq)
+    for linha in conexao.execute(consulta):
+        agrupadas.setdefault(linha.notificacao_id, []).append(_para_entrega(linha))
+    return agrupadas
 
 
 def _para_notificacao(linha) -> Notificacao:
