@@ -13,7 +13,7 @@ ao arquivo onde ela aparece. As ocorrências que o detector automático ainda en
 | 2 | **Classes Grandes** (God Class) | Uma classe "faz tudo": HTTP + validação + envio + log | Separação em camadas e uma responsabilidade por classe (SRP) | `src/api/main.py`, `src/application/caso_uso.py`, `src/adapters/*` |
 | 3 | **Shotgun Surgery** | Adicionar um canal exigir mudanças em vários arquivos | Novo canal = novo adaptador; as regras de destino também ficam nele (`destino_padrao`, `validar_destino`), então o núcleo não muda (aberto/fechado) | `src/adapters/` |
 | 4 | **Feature Envy** | Adaptador ou endpoint acessar dados internos de outras classes | Cada classe opera sobre os próprios dados; validação de e-mail fica em `Email` | `src/domain/value_objects.py` |
-| 5 | **Variáveis Globais** | Chaves e configuração em variáveis de módulo | Dependências injetadas no construtor (`chaves_validas`, `adaptadores`, `repositorio`); variáveis de ambiente lidas só na montagem da app; o estado compartilhado entre rotas fica em `app.state` | `src/application/caso_uso.py`, `src/api/main.py` |
+| 5 | **Variáveis Globais** | Chaves e configuração em variáveis de módulo | Dependências injetadas no construtor (`adaptadores`, `repositorio`, `autenticador`); variáveis de ambiente lidas só na montagem da app; o estado compartilhado entre rotas fica em `app.state` | `src/application/caso_uso.py`, `src/api/main.py` |
 | 6 | **Obsessão por Tipos Primitivos** | `str` cru para e-mail, canal, conteúdo e configuração | Value Objects imutáveis com validação no construtor; `ConfigSmtp` agrupa as variáveis `SMTP_*` | `src/domain/value_objects.py`, `src/adapters/email_adapter.py` |
 | 7 | **Objetos Mutáveis** | Estado de notificação/tentativa alterado após criação | `@dataclass(frozen=True)`; fábricas `nova`, `registrar_sucesso`, `registrar_falha` | `src/domain/entidades.py` |
 | 8 | **Speculative Generality** | Criar abstrações para canais/recursos futuros | Apenas 2 canais implementados (Discord e e-mail); sem interface genérica especulativa | `src/adapters/` |
@@ -45,6 +45,11 @@ mantê-las em faixas saudáveis:
 - **Dublês de teste**: `AdapterFalso` simula sucesso e falha de provedores externos;
   `httpx.MockTransport` simula as respostas do Discord (2xx, 429, 5xx, timeout); um SMTP falso simula
   o servidor de e-mail (login recusado, mensagem recusada, timeout, conexão recusada).
+- **Banco nos testes (#63)**: o `tests/conftest.py` define `DATABASE_URL=sqlite://` antes de qualquer
+  import, e as fixtures `engine_sqlite` (SQLite em memória por teste) e `url_sqlite_arquivo` (arquivo em
+  `tmp_path`, para testes de reinício) isolam cada teste. Se algum teste criar ou alterar o `hub.db` real,
+  a suíte falha. Os testes marcados com `postgres` rodam de verdade só no job "Repositórios no
+  PostgreSQL" do CI (service container `postgres:16`); fora dele, são pulados.
 - **Aceite assíncrono (RNF01)**: o teste chama o app direto pelo protocolo ASGI e prova que o `202` sai
   antes de o provedor ser chamado e em menos de 500 ms.
 - **Painel**: `tests/unit/test_web.py` confere que `/painel` responde com os elementos de cada tela e
@@ -79,23 +84,31 @@ mantê-las em faixas saudáveis:
    e-mail é simulado. Falhas levantam `EntregaFalhouErro`, e o caso de uso registra o motivo na
    tentativa sem mudar o núcleo. Nenhuma mensagem de erro inclui a URL do webhook, a senha do SMTP ou o
    endereço do destinatário.
-2. **Repositório em memória.** Suficiente para o MVP; a interface `RepositorioTentativas` permite
-   trocar por persistência real sem impacto no caso de uso. O histórico zera quando o servidor
-   reinicia, inclusive a cada deploy. Um único repositório é compartilhado pelo envio e pelas
-   consultas (`criar_app`).
+2. **Persistência com SQLAlchemy (#62).** `RepositorioTentativasSql` implementa o mesmo contrato
+   `RepositorioTentativas` do repositório em memória e passa nos mesmos testes, então o caso de uso
+   não mudou. A URL vem de `DATABASE_URL` (PostgreSQL no Render; `postgres://` vira
+   `postgresql+psycopg://`, com `pool_pre_ping` porque o Render gratuito derruba conexões ociosas); sem
+   ela, SQLite local `hub.db`. Um único repositório é compartilhado pelo envio e pelas consultas
+   (`criar_app`). O repositório SQL não altera nem apaga tentativas (RN07, RNF05). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
+   tabelas existentes; mudar uma coluna depois exige recriar a tabela (ou adotar Alembic).
 3. **API Keys persistidas (#71, #73).** O cliente envia a chave no header `X-API-Key`; o Hub guarda só o
    SHA-256 e o prefixo (RNF03) e procura pelo hash. O `AutenticadorDeChaves` (`src/application/autenticador.py`)
    recusa chave inexistente, revogada, expirada ou de aplicação desativada (401, RN01, RN06), canal fora da
    política (403, RN02) e excesso do limite por minuto (429 com `Retry-After`), e registra o último uso.
-   Nenhuma chave fica no código nem em variável de ambiente.
+   Ele lê os mesmos repositórios (`app.state.api_keys` e `app.state.aplicacoes`) em que o painel cadastra
+   aplicações e gera chaves (#69, #72). Nenhuma chave fica no código nem em variável de ambiente.
+   Aplicações e chaves ainda ficam em memória e somem a cada deploy.
 4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida e cria a
    notificação sem rede, e `entregar` chama o provedor e registra a tentativa. O endpoint responde 202
    logo depois de `aceitar` e agenda `entregar` em `BackgroundTasks`. As tarefas rodam no mesmo
    processo: se o servidor cair antes da entrega, ela se perde. A fila persistente (RNF02) e o reenvio
    automático (UC06) ficam para a próxima fase.
 5. **Segurança por padrão (RNF03).**
-   - **Falha fechada:** sem API Key cadastrada ou sem `ADMIN_TOKEN`, as rotas recusam tudo.
-   - O token de administrador é comparado com `secrets.compare_digest`.
+   - **Falha fechada:** sem API Key cadastrada, nenhum envio é aceito; sem administrador cadastrado, ninguém entra no painel.
+   - **Login do painel (#66):** senha só como hash scrypt com sal (#65); sessão num cookie `HttpOnly`,
+     `Secure` e `SameSite=Strict`, assinado com HMAC-SHA256 (`SECRET_KEY`) e comparado com
+     `hmac.compare_digest`; logout revoga a sessão; 5 senhas erradas seguidas bloqueiam o e-mail por
+     5 min; e-mail desconhecido e senha errada têm a mesma resposta e o mesmo custo (sem enumeração).
    - As consultas só devolvem o destino mascarado (`src/application/mascaramento.py`).
    - O destino do Discord é restrito a `https://discord.com` e `discordapp.com` em `/api/webhooks/...`, inclusive o `DISCORD_WEBHOOK_URL`, o que impede usar o Hub para chamar outros servidores (SSRF).
    - O destino de e-mail passa pelo Value Object `Email`, o que bloqueia injeção de cabeçalho.

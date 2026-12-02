@@ -49,15 +49,32 @@ def test_painel_carrega_css_e_js_proprios():
     assert "/versao" in js.text
 
 
-def test_painel_tem_login_com_token_e_botao_sair():
+def test_rf15_login_e01_pede_email_e_senha():
+    """Protótipo E01: título, "Acesso do administrador", e-mail, senha, erro e Entrar (#67)."""
     html = _run(_get("/painel/")).text
-    assert 'id="form-login"' in html and 'type="password"' in html
-    assert 'id="botao-sair"' in html
-    assert 'src="login.js"' in html
+    for trecho in ('id="form-login"', 'id="login-email"', 'type="email"', 'id="login-senha"',
+                   'type="password"', 'id="login-erro"', 'id="login-entrar"', "Acesso do administrador"):
+        assert trecho in html, trecho
+    assert 'id="login-token"' not in html
 
     js = _run(_get("/painel/login.js")).text
-    assert "/estatisticas" in js and "X-Admin-Token" in js
-    assert "sessionStorage" in _run(_get("/painel/app.js")).text
+    assert '"/auth/login"' in js and "Credenciais inválidas." in js and "Retry-After" in js
+
+
+def test_rf15_cabecalho_mostra_o_usuario_e_sair():
+    html = _run(_get("/painel/")).text
+    assert 'id="usuario-atual"' in html and 'id="botao-sair"' in html
+    nucleo = _run(_get("/painel/app.js")).text
+    assert '"/auth/me"' in nucleo and '"/auth/logout"' in nucleo
+
+
+def test_rnf03_painel_nao_guarda_token_de_administrador():
+    """A sessão é o cookie HttpOnly da API; nenhum arquivo do painel lida com token (#67)."""
+    pasta = Path(__file__).resolve().parents[2] / "src" / "web" / "static"
+    for arquivo in pasta.iterdir():
+        texto = arquivo.read_text(encoding="utf-8")
+        for proibido in ("X-Admin-Token", "adminToken", "localStorage"):
+            assert proibido not in texto, f"{arquivo.name} cita {proibido}"
 
 
 def test_tela_enviar_tem_formulario_completo():
@@ -109,7 +126,7 @@ def test_painel_responde_200_com_os_elementos_principais():
     assert resposta.status_code == 200
     assert resposta.headers["content-type"].startswith("text/html")
     html = resposta.text
-    for elemento in ("form-login", "topo-acoes", "botao-sair", "versao",
+    for elemento in ("form-login", "topo", "usuario-atual", "botao-sair", "versao",
                      "tela-enviar", "tela-historico", "tela-estatisticas"):
         assert f'id="{elemento}"' in html, elemento
 
@@ -128,3 +145,54 @@ def test_checklist_da_demo_cobre_os_quatro_fluxos():
     for fluxo in ("## 1. Login", "## 2. Envio", "## 3. Histórico", "## 4. Estatísticas"):
         assert fluxo in texto
 
+
+
+VARIAVEIS_DO_SERVIDOR = ("ADMIN_TOKEN", "HUB_API_KEYS", "DISCORD_WEBHOOK_URL", "SMTP_", "DATABASE_URL", "SECRET_KEY")
+
+
+def test_painel_nao_expoe_nomes_de_variaveis_do_servidor():
+    """[RNF03] Nenhum texto do painel cita variáveis de ambiente do servidor (#59)."""
+    pasta = Path(__file__).resolve().parents[2] / "src" / "web" / "static"
+    for arquivo in pasta.iterdir():
+        texto = arquivo.read_text(encoding="utf-8")
+        for variavel in VARIAVEIS_DO_SERVIDOR:
+            assert variavel not in texto, f"{arquivo.name} cita {variavel}"
+
+
+def test_e02_e03_tela_aplicacoes_tem_lista_filtros_paginacao_e_formulario():
+    """[RF10] Telas E02 (lista) e E03 (cadastro e edição) de aplicações (#70)."""
+    html = _run(_get("/painel/")).text
+    assert 'href="#aplicacoes"' in html and 'id="tela-aplicacoes"' in html
+    for elemento in ("aplicacoes-busca", "aplicacoes-status", "aplicacoes-linhas", "aplicacoes-paginacao",
+                     "aplicacoes-nova", "aplicacoes-form", "aplicacao-nome", "aplicacao-descricao",
+                     "aplicacao-ativa", "aplicacoes-form-erro"):
+        assert f'id="{elemento}"' in html
+    assert 'href="#aplicacoes/nova"' in html
+    assert "Desativar uma aplicação impede o uso de todas as suas API Keys." in html
+    assert 'src="aplicacoes.js"' in html
+
+
+def test_e02_e03_script_usa_as_rotas_de_aplicacoes_sem_innerhtml():
+    js = _run(_get("/painel/aplicacoes.js")).text
+    for trecho in ("/aplicacoes?", "\"ativar\"", "\"desativar\"", '"PUT"', '"POST"', 'registrarTela("aplicacoes"'):
+        assert trecho in js
+    assert "innerHTML" not in js
+
+
+def test_e04_e05_tela_api_keys_tem_lista_filtros_e_formulario():
+    """[RF11] Telas E04 (lista) e E05 (gerar chave) de API Keys (#75)."""
+    html = _run(_get("/painel/")).text
+    assert 'href="#chaves"' in html and 'id="tela-chaves"' in html and 'src="chaves.js"' in html
+    for elemento in ("chaves-aplicacao", "chaves-status", "chaves-linhas", "chaves-gerar", "chaves-form",
+                     "chave-aplicacao", "chave-limite", "chave-expira", "chave-gerada", "chave-valor", "chave-copiar"):
+        assert f'id="{elemento}"' in html
+    assert 'value="discord"' in html and 'value="email"' in html
+    assert "A chave em claro nunca é exibida novamente (RN06)." in html
+
+
+def test_rn06_script_das_chaves_apaga_a_chave_ao_sair_e_nao_monta_html():
+    js = _run(_get("/painel/chaves.js")).text
+    for trecho in ("/api-keys", "/revogar", 'registrarTela("chaves"', "aoSair: apagarChave", "clipboard"):
+        assert trecho in js
+    assert "innerHTML" not in js
+    assert "sessionStorage" not in js and "localStorage" not in js

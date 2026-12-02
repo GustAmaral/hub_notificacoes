@@ -3,17 +3,17 @@
 Leem o mesmo repositório em que o envio grava as tentativas (via
 `app.state.historico`, montado em `criar_app`) e seguem o contrato de
 docs/API.md. O destino completo nunca sai daqui: só `destino_mascarado`.
+Exigem a sessão do administrador (cookie, #66).
 """
 
 from __future__ import annotations
 
-import os
-import secrets
 from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel
 
+from src.api.sessao import exigir_sessao
 from src.application.gerenciador_historico import GerenciadorHistorico
 from src.application.mascaramento import mascarar_destino
 from src.domain.entidades import StatusTentativa, Tentativa
@@ -52,16 +52,6 @@ class EstatisticasResponse(BaseModel):
     total_por_canal: Dict[str, int]
 
 
-def exigir_admin(x_admin_token: Optional[str] = Header(default=None)) -> None:
-    """Exige o cabeçalho X-Admin-Token igual à variável ADMIN_TOKEN.
-
-    Sem ADMIN_TOKEN configurada, todo acesso é negado (falha fechada).
-    """
-    esperado = os.environ.get("ADMIN_TOKEN", "")
-    if not esperado or not x_admin_token or not secrets.compare_digest(x_admin_token, esperado):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Token de administrador inválido")
-
-
 def obter_historico(request: Request) -> GerenciadorHistorico:
     return request.app.state.historico
 
@@ -69,7 +59,7 @@ def obter_historico(request: Request) -> GerenciadorHistorico:
 @router.get(
     "/historico",
     response_model=List[EntregaResponse],
-    dependencies=[Depends(exigir_admin)],
+    dependencies=[Depends(exigir_sessao)],
     summary="Histórico de tentativas de entrega, mais recentes primeiro",
 )
 def historico(
@@ -85,7 +75,7 @@ def historico(
 @router.get(
     "/estatisticas",
     response_model=EstatisticasResponse,
-    dependencies=[Depends(exigir_admin)],
+    dependencies=[Depends(exigir_sessao)],
     summary="Estatísticas de uso e latência",
 )
 def estatisticas(gerenciador: GerenciadorHistorico = Depends(obter_historico)) -> EstatisticasResponse:

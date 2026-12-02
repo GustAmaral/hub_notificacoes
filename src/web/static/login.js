@@ -1,56 +1,64 @@
-/* Login simplificado (esboço E01 da F2): pede o ADMIN_TOKEN e o valida
- * com GET /estatisticas antes de guardá-lo na sessão do navegador.
+/* Login do administrador (protótipo E01, UC10, RF15): e-mail e senha em
+ * POST /auth/login. A API grava a sessão num cookie HttpOnly; o JavaScript
+ * não guarda senha nem token.
  */
 "use strict";
 
 (() => {
   const MENSAGENS = {
-    401: "Token inválido. Confira o valor de ADMIN_TOKEN no servidor.",
-    vazio: "Informe o token de administrador.",
+    401: "Credenciais inválidas.",
+    vazio: "Informe o e-mail e a senha.",
     rede: "Não foi possível falar com a API. Verifique se o servidor está no ar.",
   };
 
-  const form = () => document.getElementById("form-login");
-  const campo = () => document.getElementById("login-token");
-  const erro = () => document.getElementById("login-erro");
-  const botao = () => document.getElementById("login-entrar");
+  const $ = (id) => document.getElementById(id);
 
   function mostrarErro(texto) {
-    erro().textContent = texto;
-    erro().hidden = !texto;
+    $("login-erro").textContent = texto;
+    $("login-erro").hidden = !texto;
   }
 
-  async function validarToken(token) {
-    const resposta = await fetch("/estatisticas", { headers: { "X-Admin-Token": token } });
-    if (resposta.ok) return null;
+  function mensagemDeErro(resposta) {
+    if (resposta.status === 429) {
+      const segundos = Number(resposta.headers.get("Retry-After")) || 0;
+      return `Muitas tentativas inválidas. Tente de novo em ${Math.max(1, Math.ceil(segundos / 60))} min.`;
+    }
+    if (resposta.status === 422) return MENSAGENS.vazio;
     return MENSAGENS[resposta.status] || `A API respondeu HTTP ${resposta.status}.`;
   }
 
   async function entrar(evento) {
     evento.preventDefault();
-    const token = campo().value.trim();
-    if (!token) return mostrarErro(MENSAGENS.vazio);
+    const email = $("login-email").value.trim();
+    const senha = $("login-senha").value;
+    if (!email || !senha) return mostrarErro(MENSAGENS.vazio);
 
-    botao().disabled = true;
-    botao().textContent = "Validando…";
+    const botao = $("login-entrar");
+    botao.disabled = true;
+    botao.textContent = "Entrando…";
     try {
-      const problema = await validarToken(token);
-      if (problema) return mostrarErro(problema);
+      const resposta = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, senha }),
+      });
+      if (!resposta.ok) return mostrarErro(mensagemDeErro(resposta));
       mostrarErro("");
-      form().reset();
-      Painel.sessao.entrar(token);
+      $("form-login").reset();
+      Painel.sessao.entrar(await resposta.json());
     } catch {
       mostrarErro(MENSAGENS.rede);
     } finally {
-      botao().disabled = false;
-      botao().textContent = "Entrar";
+      $("login-senha").value = "";
+      botao.disabled = false;
+      botao.textContent = "Entrar";
     }
   }
 
   Painel.sessao.aoDeslogar((motivo) => {
     mostrarErro(motivo || "");
-    campo().focus();
+    $("login-email").focus();
   });
 
-  document.addEventListener("DOMContentLoaded", () => form().addEventListener("submit", entrar));
+  document.addEventListener("DOMContentLoaded", () => $("form-login").addEventListener("submit", entrar));
 })();

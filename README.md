@@ -14,11 +14,11 @@ Reduzir acoplamento e duplicação de código nas integrações diretas com prov
 - Validação da API Key, do payload e do destino de cada canal (só webhooks do Discord; e-mail válido)
 - Roteamento para o adaptador do canal (Strategy): **Discord** (envio real com `httpx`) e **E-mail** (SMTP real com `smtplib` quando configurado; simulado sem configuração)
 - Registro de cada tentativa (status, latência e erro)
-- `GET /historico` e `GET /estatisticas`, protegidos pelo header `X-Admin-Token`, com o destino sempre mascarado
-- Painel web em `/painel`: login com o token de administrador, envio, histórico com atualização automática e estatísticas
+- `GET /historico` e `GET /estatisticas`, protegidos pela sessão do administrador (`POST /auth/login`), com o destino sempre mascarado
+- Painel web em `/painel`: login com e-mail e senha (E01), envio, histórico com atualização automática e estatísticas
 - `GET /health` e `GET /versao` (o commit em produção aparece no rodapé do painel)
 
-Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e API Keys (RF10–RF12), persistência do histórico (fica em memória e zera quando o servidor reinicia) e fila persistente de envio (RNF02).
+Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e API Keys (RF10–RF12), e fila persistente de envio (RNF02).
 
 ## Requisitos funcionais atendidos
 
@@ -32,7 +32,7 @@ Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e
 | RF06 | Registrar log de cada tentativa (status, latência, erro) | `RepositorioTentativas` |
 | RF13 | Consultar o histórico de entregas com filtros | `GET /historico`, aba Histórico |
 | RF14 | Consultar estatísticas de uso e latência | `GET /estatisticas`, aba Estatísticas |
-| RF15 | Autenticar o administrador (versão simplificada) | header `X-Admin-Token`, login do painel |
+| RF15 | Autenticar o administrador | `POST /auth/login` com e-mail e senha; sessão em cookie assinado |
 
 ## Requisitos não funcionais atendidos
 
@@ -50,12 +50,14 @@ Fora do escopo desta fase: reenvio automático (UC06), gestão de aplicações e
 
 | Variável | Para quê |
 |----------|----------|
-| `ADMIN_TOKEN` | Token do administrador (histórico, estatísticas e login do painel). Sem ele, as consultas negam tudo |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Primeiro administrador do painel, criado na subida se ainda não houver nenhum |
+| `SECRET_KEY` | Chave que assina o cookie de sessão. Sem ela, as sessões caem a cada reinício |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando o envio para o Discord não informa `destino` (opcional) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_SECURITY` | Envio real de e-mail (opcional). Sem `SMTP_HOST`, o e-mail é simulado |
+| `DATABASE_URL` | Banco do histórico (PostgreSQL no Render). Sem ela, SQLite local `hub.db` |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` e no rodapé do painel |
 
-Detalhes e valores padrão em [`docs/API.md`](docs/API.md). A URL do webhook, o `ADMIN_TOKEN`, as chaves e a senha do SMTP são credenciais: só no painel do Render, nunca em commit, print ou slide.
+Detalhes e valores padrão em [`docs/API.md`](docs/API.md). A URL do webhook, a `ADMIN_PASSWORD`, a `SECRET_KEY`, as chaves e a senha do SMTP são credenciais: só no painel do Render, nunca em commit, print ou slide.
 
 ## Como executar
 
@@ -72,19 +74,19 @@ pip install -e ".[dev]"
 ### Executar a API e o painel
 ```bash
 source .venv/bin/activate
-export ADMIN_TOKEN=dev
+export ADMIN_EMAIL=admin@hub.local ADMIN_PASSWORD=troque-esta-senha
 uvicorn src.api.main:app --reload
 ```
 
 - API: `http://localhost:8000`, com documentação interativa em `/docs` (OpenAPI/Swagger)
-- Painel: `http://localhost:8000/painel`; entre com o valor de `ADMIN_TOKEN`
+- Painel: `http://localhost:8000/painel`; entre com `ADMIN_EMAIL` e `ADMIN_PASSWORD`
 
 As variáveis são lidas quando o servidor sobe; depois de mudá-las, reinicie o `uvicorn`.
 
 ### Executar com Docker
 ```bash
 docker build -t hub-notificacoes .
-docker run -p 8000:8000 -e ADMIN_TOKEN=dev hub-notificacoes
+docker run -p 8000:8000 -e ADMIN_EMAIL=admin@hub.local -e ADMIN_PASSWORD=troque-esta-senha hub-notificacoes
 ```
 
 ### Executar os testes
@@ -133,8 +135,10 @@ Resposta de sucesso (`202 Accepted`):
 O `202` confirma só o aceite: a entrega ao provedor roda em segundo plano e o resultado (entregue ou falhou, com o motivo) aparece no histórico:
 
 ```bash
-curl -H "X-Admin-Token: dev" "http://localhost:8000/historico?canal=email"
-curl -H "X-Admin-Token: dev" http://localhost:8000/estatisticas
+curl -c sessao.txt -H "Content-Type: application/json" \
+  -d '{"email": "admin@hub.local", "senha": "troque-esta-senha"}' http://localhost:8000/auth/login
+curl -b sessao.txt "http://localhost:8000/historico?canal=email"
+curl -b sessao.txt http://localhost:8000/estatisticas
 ```
 
 | Resposta | Quando |
@@ -150,7 +154,7 @@ curl -H "X-Admin-Token: dev" http://localhost:8000/estatisticas
 
 HTML, CSS e JavaScript puros em `src/web/static`, sem Node nem build, servidos pela própria API em `/painel`:
 
-- **Login:** pede o `ADMIN_TOKEN`, valida com `/estatisticas` e guarda na sessão da aba; **Sair** apaga.
+- **Login (E01):** e-mail e senha em `POST /auth/login`; a sessão fica num cookie `HttpOnly` que o JavaScript não lê. O cabeçalho mostra `e-mail | Sair`.
 - **Enviar:** formulário de envio com o resultado (`202` com o id, ou o motivo de `400`, `401` e `422`).
 - **Histórico:** tabela com filtros de canal e status, badge colorido e atualização automática a cada 5 s.
 - **Estatísticas:** total, taxa de sucesso, latência média e máxima, e uma barra por canal.
@@ -169,7 +173,7 @@ hub_notificacoes/
 │   │                     # estatísticas, exportação e mascaramento do destino
 │   ├── domain/           # Entidades (Notificacao, Tentativa), Value Objects e exceções
 │   ├── adapters/         # CanalAdapter (Strategy), DiscordAdapter (httpx), EmailAdapter (smtplib)
-│   ├── infrastructure/   # Repositório de tentativas em memória
+│   ├── infrastructure/   # Banco (SQLAlchemy) e repositórios de tentativas (SQL e em memória)
 │   └── web/static/       # Painel: index.html, app.css, app.js e um .js por tela
 ├── tests/unit/           # Suíte pytest (sem rede)
 ├── tools/                # Detector de code smells e criação automática de issues
@@ -183,7 +187,7 @@ hub_notificacoes/
 
 O workflow `.github/workflows/ci.yml` roda a cada push:
 
-1. **Testes** em Python 3.10, 3.11 e 3.12.
+1. **Testes** em Python 3.10, 3.11 e 3.12 (SQLite em memória), e os testes de repositório também num PostgreSQL 16 (service container).
 2. **Detecção de code smells** (`tools/detectar_smells.py`): abre uma issue por ocorrência nova (ver [`docs/SMELLS.md`](docs/SMELLS.md)).
 3. **Deploy no Render** a cada push na `main`, depois dos testes.
 

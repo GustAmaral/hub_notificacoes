@@ -8,7 +8,7 @@ definido em `criar_app`, o que permite injetar dublês nos testes.
 
 from __future__ import annotations
 
-from typing import Dict, Optional, Type
+from typing import Any, Dict, Optional, Type
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel
@@ -53,6 +53,41 @@ class NotificacaoResponse(BaseModel):
     notificacao_id: str
 
 
+class ErroResponse(BaseModel):
+    """Corpo das respostas de erro: a mensagem fica em `detail`."""
+
+    detail: str
+
+
+# Respostas documentadas no OpenAPI além do 202 (contrato E11 e docs/API.md).
+RESPOSTAS_ERRO: Dict[int | str, Dict[str, Any]] = {
+    status.HTTP_400_BAD_REQUEST: {"model": ErroResponse, "description": "Canal não suportado"},
+    status.HTTP_401_UNAUTHORIZED: {
+        "model": ErroResponse,
+        "description": "Header X-API-Key ausente ou chave inexistente, revogada, expirada ou de aplicação inativa",
+    },
+    status.HTTP_403_FORBIDDEN: {"model": ErroResponse, "description": "A chave não permite este canal (RN02)"},
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        "model": ErroResponse,
+        "description": "Limite de requisições por minuto da chave excedido; ver o header Retry-After",
+    },
+    422: {
+        "description": "Payload incompleto ou inválido: corpo malformado (lista de erros do FastAPI) "
+        "ou regra de domínio, como destino inválido (mensagem em `detail`)",
+        "content": {
+            "application/json": {
+                "schema": {
+                    "anyOf": [
+                        {"$ref": "#/components/schemas/HTTPValidationError"},
+                        {"$ref": "#/components/schemas/ErroResponse"},
+                    ]
+                }
+            }
+        },
+    },
+}
+
+
 def status_do_erro(erro: Exception) -> Optional[int]:
     """Status HTTP de um erro de domínio conhecido, ou None para os demais (que viram 500)."""
     return next((codigo for tipo, codigo in STATUS_POR_ERRO.items() if isinstance(erro, tipo)), None)
@@ -79,6 +114,7 @@ def _autenticar_e_aceitar(estado, api_key: str, corpo: NotificacaoRequest):
     response_model=NotificacaoResponse,
     status_code=status.HTTP_202_ACCEPTED,
     summary="Envia uma notificação para um canal de destino",
+    responses=RESPOSTAS_ERRO,
 )
 async def enviar_notificacao(
     corpo: NotificacaoRequest,
