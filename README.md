@@ -163,7 +163,8 @@ Nenhuma tela quebra com a API fora do ar, e um `401` volta ao login. O roteiro d
 hub_notificacoes/
 ├── src/
 │   ├── api/              # FastAPI: main.py (montagem), autenticacao.py (X-API-Key),
-│   │                     # rotas_admin.py (histórico/estatísticas), rotas_sistema.py (health/versão)
+│   │                     # rotas_notificacoes.py (POST /notificacoes), rotas_admin.py
+│   │                     # (histórico/estatísticas), rotas_sistema.py (health/versão)
 │   ├── application/      # Caso de uso EnviarNotificacao (aceitar/entregar), DTOs, histórico,
 │   │                     # estatísticas, exportação e mascaramento do destino
 │   ├── domain/           # Entidades (Notificacao, Tentativa), Value Objects e exceções

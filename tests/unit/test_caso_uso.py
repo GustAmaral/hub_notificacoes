@@ -94,6 +94,34 @@ class TestFalhaDeEntrega:
         assert tentativas[0].status.value == "falhou"
         assert tentativas[0].erro is not None
 
+    def test_adaptador_que_retorna_false_registra_erro_desconhecido(self, adapter_falso_falha):
+        cenario = _Cenario(adaptador_falha=adapter_falso_falha)
+        entrada = EntradaNotificacao(
+            api_key="chave-valida", canal="discord", destino="destino-exemplo", conteudo="Olá", tipo="alerta"
+        )
+        cenario.caso_uso.executar(entrada)
+
+        assert cenario.repositorio.listar()[0].erro == "erro desconhecido"
+
+    def test_excecao_do_provedor_vira_falha_com_a_mensagem(self):
+        class AdapterQueExplode(AdapterFalso):
+            def enviar(self, mensagem_formatada, destino):
+                raise RuntimeError("provedor fora do ar")
+
+        cenario = _Cenario(adaptador_falha=AdapterQueExplode(canal="discord"))
+        entrada = EntradaNotificacao(
+            api_key="chave-valida", canal="discord", destino="destino-exemplo", conteudo="Olá", tipo="alerta"
+        )
+        saida = cenario.caso_uso.executar(entrada)
+
+        [tentativa] = cenario.repositorio.listar()
+        assert saida.status == "aceito_com_falha"
+        assert tentativa.status.value == "falhou"
+        assert tentativa.erro == "provedor fora do ar"
+        assert tentativa.canal == "discord"
+        assert tentativa.destino == "destino-exemplo"
+        assert tentativa.latencia_ms >= 0
+
 
 class TestAceiteEEntregaSeparados:
     """RNF01: aceitar não chama o provedor; entregar envia e registra depois."""
