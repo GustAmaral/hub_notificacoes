@@ -27,17 +27,14 @@ def montar_aviso(aviso: Aviso) -> str:
     marca = "[!] " if aviso.prioridade == "alta" else ""
     return f"{marca}{aviso.titulo}: {aviso.corpo} ({aviso.canal} -> {aviso.destino})"
 
-def _canais(entregas):
-    """Canais distintos das entregas, em ordem alfabética."""
-    return sorted({canal for canal, _ in entregas})
-
-
 def resumo_do_dia(entregas):
     """Resumo em texto das entregas do dia (lista de pares canal, status)."""
     entregues = 0
     falhas = 0
     reagendadas = 0
-    for _, status in entregas:
+    canais = set()
+    for canal, status in entregas:
+        canais.add(canal)
         if status == "Entregue":
             entregues += 1
         elif status == "Falhou":
@@ -52,5 +49,5 @@ def resumo_do_dia(entregas):
     linhas.append(f"Entregues: {entregues} ({taxa}%)")
     linhas.append(f"Falhas: {falhas}")
     linhas.append(f"Reagendadas: {reagendadas}")
-    linhas.append(f"Canais: {', '.join(_canais(entregas))}")
+    linhas.append(f"Canais: {', '.join(sorted(canais))}")
     return "\n".join(linhas)
