@@ -19,6 +19,7 @@ from src.api import rotas_admin, rotas_sistema
 from src.api.autenticacao import carregar_chaves_api, exigir_api_key
 from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao
+from src.application.gerenciador_historico import GerenciadorHistorico
 from src.domain.excecoes import (
     ChaveInvalidaErro,
     PayloadIncompletoErro,
@@ -26,7 +27,10 @@ from src.domain.excecoes import (
 )
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import EmailAdapter
-from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+from src.infrastructure.repositorio_tentativas import (
+    RepositorioTentativas,
+    RepositorioTentativasEmMemoria,
+)
 
 
 DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
@@ -49,10 +53,10 @@ class NotificacaoResponse(BaseModel):
     notificacao_id: str
 
 
-def _criar_caso_uso_padrao() -> EnviarNotificacao:
+def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotificacao:
     """Caso de uso com dependências padrão (produção)."""
     return EnviarNotificacao(
-        repositorio=RepositorioTentativasEmMemoria(),
+        repositorio=repositorio,
         adaptadores={
             "discord": DiscordAdapter(),
             "email": EmailAdapter(),
@@ -61,12 +65,16 @@ def _criar_caso_uso_padrao() -> EnviarNotificacao:
     )
 
 
-def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
+def criar_app(
+    caso_uso: Optional[EnviarNotificacao] = None,
+    repositorio: Optional[RepositorioTentativas] = None,
+) -> FastAPI:
     """Cria a aplicação FastAPI com o caso de uso injetado.
 
     Permite injetar um caso de uso diferente (ex.: com adaptadores
     falsos) nos testes unitários, sem acoplar a API a uma implementação
-    concreta.
+    concreta. O envio e as consultas de histórico usam o mesmo
+    repositório; ao injetar `caso_uso`, passe também o repositório dele.
     """
     app = FastAPI(
         title="Hub Unificado de Notificações",
@@ -74,7 +82,9 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
         version="0.1.0",
     )
 
-    caso_uso = caso_uso or _criar_caso_uso_padrao()
+    repositorio = repositorio if repositorio is not None else RepositorioTentativasEmMemoria()
+    caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.historico = GerenciadorHistorico(repositorio)
     app.include_router(rotas_sistema.router)
     app.include_router(rotas_admin.router)
 

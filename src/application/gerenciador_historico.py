@@ -6,7 +6,7 @@ para classes especializadas.
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 from src.application.estatisticas_entrega import EstatisticasEntrega
 from src.application.exportador_historico import ExportadorHistorico
@@ -28,6 +28,19 @@ class GerenciadorHistorico:
 
     def por_status(self, status: StatusTentativa) -> List[Tentativa]:
         return [t for t in self.todas() if t.status == status]
+
+    def consultar(
+        self,
+        canal: Optional[str] = None,
+        status: Optional[StatusTentativa] = None,
+        limite: Optional[int] = None,
+    ) -> List[Tentativa]:
+        """Tentativas mais recentes primeiro, com filtros opcionais (RF13)."""
+        itens = [
+            t for t in reversed(self.todas())
+            if canal in (None, t.canal) and status in (None, t.status)
+        ]
+        return itens[:limite]
 
     def falhas(self) -> List[Tentativa]:
         return self.por_status(StatusTentativa.FALHOU)
