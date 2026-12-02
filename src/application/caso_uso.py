@@ -40,26 +40,32 @@ class EnviarNotificacao:
 
     def executar(self, entrada: EntradaNotificacao) -> SaidaNotificacao:
         """Executa o fluxo completo de envio de notificação."""
+        notificacao = self._aceitar(entrada)
+        adaptador = self._resolver_adaptador(entrada.canal)
+        resultado = self._entregar(adaptador, notificacao)
+        return self._montar_resposta(notificacao.id, resultado.entregue)
+
+    # --- etapas privadas, cada uma com uma única responsabilidade ---
+
+    def _aceitar(self, entrada: EntradaNotificacao) -> Notificacao:
+        """Valida a requisição e cria a notificação (RF01, RF02)."""
         self._validar_autenticacao(entrada.api_key)
         self._validar_payload(entrada)
         canal = self._resolver_canal(entrada.canal)
         conteudo = self._resolver_conteudo(entrada.conteudo)
-        adaptador = self._resolver_adaptador(entrada.canal)
-
-        notificacao = Notificacao.nova(
+        return Notificacao.nova(
             api_key=entrada.api_key,
             rota=Rota(canal=canal.valor, destino=entrada.destino),
             conteudo=conteudo.texto,
             tipo=entrada.tipo,
         )
 
-        mensagem_formatada = adaptador.formatar(conteudo.texto, entrada.destino)
-        resultado = self._enviar(adaptador, mensagem_formatada, entrada.destino)
+    def _entregar(self, adaptador: CanalAdapter, notificacao: Notificacao) -> ResultadoEnvio:
+        """Formata, envia e registra a tentativa (RF04, RF05, RF06)."""
+        mensagem = adaptador.formatar(notificacao.conteudo, notificacao.destino)
+        resultado = self._enviar(adaptador, mensagem, notificacao.destino)
         self._registrar_tentativa(notificacao.rota, resultado)
-
-        return self._montar_resposta(notificacao.id, resultado.entregue)
-
-    # --- etapas privadas, cada uma com uma única responsabilidade ---
+        return resultado
 
     def _validar_autenticacao(self, api_key: str) -> None:
         if api_key not in self._chaves_validas:
