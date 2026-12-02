@@ -2,40 +2,55 @@
  *
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
  * e é ativada pelo hash da URL (#enviar, #historico, #estatisticas), o que
- * mantém a aba depois de recarregar a página. Sem token de administrador
- * na sessão, nenhuma tela abre: só o formulário de login aparece.
+ * mantém a aba depois de recarregar a página. A sessão é o cookie HttpOnly
+ * que a API grava no login (#66): o JavaScript não guarda nenhum token, só
+ * pergunta a /auth/me quem está logado. Sem sessão, só o login (E01) aparece.
  */
 "use strict";
 
 const Painel = (() => {
   const TELAS = ["enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
-  const CHAVE_TOKEN = "hub.adminToken";
   const ganchos = {};
   let telaAberta = null;
+  let administrador = null;
   let aoDeslogar = () => {};
 
-  // --- sessão (token guardado só nesta aba do navegador) ---
+  // --- sessão (cookie HttpOnly; o navegador envia sozinho) ---
 
   const sessao = {
-    token: () => window.sessionStorage.getItem(CHAVE_TOKEN),
-    entrar(token) {
-      window.sessionStorage.setItem(CHAVE_TOKEN, token);
-      atualizarSessao();
+    logado: () => administrador !== null,
+    /* Pergunta à API quem está logado; sem sessão, mostra o login. */
+    async verificar() {
+      try {
+        const resposta = await fetch("/auth/me");
+        if (resposta.ok) return sessao.entrar(await resposta.json());
+      } catch {
+        // API fora do ar: o login mostra o erro quando a pessoa tentar entrar.
+      }
+      mostrarSessao();
     },
-    sair(motivo) {
-      window.sessionStorage.clear(); // token e chave de API lembrada no envio
-      atualizarSessao(motivo);
+    entrar(dados) {
+      administrador = dados;
+      mostrarSessao();
+    },
+    /* Encerra a sessão na API e volta ao login, com um motivo opcional. */
+    async sair(motivo) {
+      administrador = null;
+      window.sessionStorage.clear(); // chave de API lembrada na tela Enviar
+      mostrarSessao(motivo);
+      await fetch("/auth/logout", { method: "POST" }).catch(() => {});
     },
     aoDeslogar(callback) {
       aoDeslogar = callback;
     },
   };
 
-  function atualizarSessao(motivo) {
-    const logado = Boolean(sessao.token());
-    document.getElementById("topo-acoes").hidden = !logado;
+  function mostrarSessao(motivo) {
+    const logado = sessao.logado();
+    document.getElementById("topo").hidden = !logado;
     document.getElementById("tela-login").hidden = logado;
+    document.getElementById("usuario-atual").textContent = logado ? administrador.email : "";
     if (logado) {
       abrirTela(telaDoHash());
     } else {
@@ -63,7 +78,7 @@ const Painel = (() => {
   }
 
   function abrirTela(nome) {
-    if (!sessao.token()) return;
+    if (!sessao.logado()) return;
     if (telaAberta && telaAberta !== nome) ganchos[telaAberta]?.aoSair?.();
     for (const tela of TELAS) {
       const ativa = tela === nome;
@@ -98,15 +113,15 @@ const Painel = (() => {
 
   // --- chamadas administrativas ---
 
-  const MOTIVO_401 = "Sua sessão expirou ou o token de administrador mudou. Entre de novo.";
+  const MOTIVO_401 = "Sua sessão expirou. Entre de novo.";
 
-  /* GET em uma rota de administrador com o token da sessão. Devolve o JSON
-   * ou lança um Error com `status` (0 quando a API não respondeu). Um 401
-   * encerra a sessão e volta ao login. */
+  /* GET numa rota do painel com a sessão (o cookie vai sozinho). Devolve o
+   * JSON ou lança um Error com `status` (0 quando a API não respondeu). Um
+   * 401 encerra a sessão e volta ao login. */
   async function apiAdmin(caminho) {
     let resposta;
     try {
-      resposta = await fetch(caminho, { headers: { "X-Admin-Token": sessao.token() || "" } });
+      resposta = await fetch(caminho);
     } catch {
       throw Object.assign(new Error("Não foi possível falar com a API."), { status: 0 });
     }
@@ -137,7 +152,7 @@ const Painel = (() => {
   function iniciar() {
     window.addEventListener("hashchange", () => abrirTela(telaDoHash()));
     document.getElementById("botao-sair").addEventListener("click", () => sessao.sair());
-    atualizarSessao();
+    sessao.verificar();
     carregarVersao();
   }
 
