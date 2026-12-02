@@ -37,7 +37,7 @@ jobs:
         run: pytest tests/ -v
 
   smells:
-    name: Detectar code smells (God Class)
+    name: Detectar code smells
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     permissions:
@@ -50,8 +50,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Detectar God Class
-        run: python tools/detectar_god_class.py src --saida ocorrencias.json
+      - name: Detectar code smells
+        run: python tools/detectar_smells.py src --saida ocorrencias.json
 
       - name: Criar issues para as ocorrências
         env:

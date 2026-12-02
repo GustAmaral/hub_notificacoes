@@ -68,3 +68,8 @@ mantê-las em faixas saudáveis:
    de chaves válidas é injetado, o que já exercita a regra RN01.
 4. **Envio síncrono no MVP.** O endpoint responde 202 e o registro de tentativa é feito no mesmo
    fluxo. A fila persistente (RNF02) e o reenvio automático (UC06) ficam para a próxima fase.
+
+## 5. Detecção automática
+
+O pipeline detecta seis smells (God Class, Código Duplicado, Variável Global, Objeto Mutável, Método Longo e
+Muitos Parâmetros) e abre uma issue por ocorrência. Regras, métricas e limiares estão em `docs/SMELLS.md`.
