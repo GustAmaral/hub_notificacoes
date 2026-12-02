@@ -62,10 +62,28 @@
     return tr;
   }
 
-  function mostrarEstado(texto) {
-    $("historico-estado").textContent = texto;
-    $("historico-estado").hidden = !texto;
+  const temLinhas = () => $("historico-linhas").children.length > 0;
+
+  /* Mensagem no lugar da tabela: tipo "carregando", "vazio" ou "erro". */
+  function mostrarEstado(texto, tipo = "vazio") {
+    const estado = $("historico-estado");
+    estado.textContent = texto;
+    estado.className = `estado estado-${tipo}`;
+    estado.hidden = !texto;
     $("historico-tabela").hidden = Boolean(texto);
+  }
+
+  /* Faixa acima da tabela: a API falhou, mas os dados antigos continuam visíveis. */
+  function mostrarAviso(texto) {
+    $("historico-aviso").textContent = texto;
+    $("historico-aviso").hidden = !texto;
+  }
+
+  function textoVazio() {
+    const filtrando = $("historico-canal").value || $("historico-status").value;
+    return filtrando
+      ? "Nenhuma entrega encontrada para estes filtros."
+      : "Nenhuma entrega registrada ainda. Envie uma notificação pela aba Enviar.";
   }
 
   function desenhar(entregas) {
@@ -74,18 +92,27 @@
       ...entregas.map((e) => montarLinha(e, anteriores !== null && !anteriores.has(e.id))),
     );
     idsConhecidos = new Set(entregas.map((e) => e.id));
-    mostrarEstado(entregas.length ? "" : "Nenhuma entrega encontrada para estes filtros.");
+    mostrarEstado(entregas.length ? "" : textoVazio());
+    mostrarAviso("");
     const agora = new Date().toLocaleTimeString("pt-BR");
     $("historico-atualizado").textContent = `Atualizado às ${agora}`;
   }
 
-  async function carregar() {
+  function tratarErro(erro) {
+    const proxima = $("historico-auto").checked ? "Nova tentativa em 5 s." : "Use Atualizar para tentar de novo.";
+    const causa = erro.status === 0 ? "Sem conexão com a API." : `A API não devolveu o histórico (${erro.message}).`;
+    if (temLinhas()) mostrarAviso(`${causa} Os dados abaixo podem estar desatualizados. ${proxima}`);
+    else mostrarEstado(`${causa} ${proxima}`, "erro");
+  }
+
+  async function carregar({ silencioso = false } = {}) {
     if (carregando) return;
     carregando = true;
+    if (!silencioso && !temLinhas()) mostrarEstado("Carregando histórico…", "carregando");
     try {
       desenhar(await Painel.apiAdmin(caminhoDaConsulta()));
     } catch (erro) {
-      mostrarEstado(`Não foi possível carregar o histórico: ${erro.message}`);
+      if (erro.status !== 401) tratarErro(erro); // 401: a sessão já voltou ao login
     } finally {
       carregando = false;
     }
@@ -93,6 +120,7 @@
 
   function recomecarDoZero() {
     idsConhecidos = null; // filtro novo: nada deve piscar como "novo"
+    $("historico-linhas").replaceChildren(); // nem ficar com linhas do filtro anterior
     carregar();
   }
 
@@ -100,7 +128,7 @@
     desligarAutomatico();
     if (!$("historico-auto").checked) return;
     temporizador = window.setInterval(() => {
-      if (!document.hidden) carregar();
+      if (!document.hidden) carregar({ silencioso: true });
     }, INTERVALO_MS);
   }
 
@@ -112,7 +140,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     $("historico-canal").addEventListener("change", recomecarDoZero);
     $("historico-status").addEventListener("change", recomecarDoZero);
-    $("historico-atualizar").addEventListener("click", carregar);
+    $("historico-atualizar").addEventListener("click", () => carregar());
     $("historico-auto").addEventListener("change", ligarAutomatico);
     $("historico-filtros").addEventListener("submit", (e) => e.preventDefault());
   });

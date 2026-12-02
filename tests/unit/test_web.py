@@ -85,3 +85,14 @@ def test_tela_estatisticas_tem_cartoes_e_barras_por_canal():
     js = _run(_get("/painel/estatisticas.js")).text
     assert '"/estatisticas"' in js and "total_por_canal" in js
     assert ".barra-preenchida" in _run(_get("/painel/app.css")).text
+
+
+def test_painel_trata_carregando_erro_de_rede_e_401():
+    html = _run(_get("/painel/")).text
+    assert 'id="historico-aviso"' in html and 'id="estatisticas-aviso"' in html
+
+    nucleo = _run(_get("/painel/app.js")).text
+    assert "status === 401" in nucleo and "sessao.sair(MOTIVO_401)" in nucleo
+    for tela in ("historico.js", "estatisticas.js"):
+        js = _run(_get(f"/painel/{tela}")).text
+        assert '"carregando"' in js and '"erro"' in js and "Sem conexão com a API." in js

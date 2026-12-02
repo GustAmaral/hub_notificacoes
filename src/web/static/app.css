@@ -126,6 +126,30 @@ h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
 }
 
 .estado { color: var(--texto-suave); margin: 0; text-align: center; padding: 1.5rem 0; }
+.estado-erro { color: var(--erro); }
+
+/* Carregando: um anel girando antes do texto. */
+.estado-carregando::before {
+  content: "";
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.5em;
+  vertical-align: -0.1em;
+  border: 2px solid var(--borda);
+  border-top-color: var(--destaque);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .estado-carregando::before { animation: none; }
+  .tabela tr.nova td { animation: none; }
+}
+
+[aria-busy="true"] .kpi-valor { opacity: 0.4; }
 
 /* --- formulários, botões e avisos --- */
 

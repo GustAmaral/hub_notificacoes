@@ -98,8 +98,11 @@ const Painel = (() => {
 
   // --- chamadas administrativas ---
 
+  const MOTIVO_401 = "Sua sessão expirou ou o token de administrador mudou. Entre de novo.";
+
   /* GET em uma rota de administrador com o token da sessão. Devolve o JSON
-   * ou lança um Error com `status` (0 quando a API não respondeu). */
+   * ou lança um Error com `status` (0 quando a API não respondeu). Um 401
+   * encerra a sessão e volta ao login. */
   async function apiAdmin(caminho) {
     let resposta;
     try {
@@ -109,6 +112,7 @@ const Painel = (() => {
     }
     const corpo = await resposta.json().catch(() => null);
     if (resposta.ok) return corpo;
+    if (resposta.status === 401) sessao.sair(MOTIVO_401);
     const motivo = mensagensDeErro(corpo).join(" ") || `A API respondeu HTTP ${resposta.status}.`;
     throw Object.assign(new Error(motivo), { status: resposta.status });
   }
