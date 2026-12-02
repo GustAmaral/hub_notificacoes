@@ -11,14 +11,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, status
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from src.api import rotas_admin, rotas_sistema
 from src.api.autenticacao import carregar_chaves_api, exigir_api_key
 from src.application.caso_uso import EnviarNotificacao
-from src.application.dto import EntradaNotificacao, SaidaNotificacao
+from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import (
     ChaveInvalidaErro,
     PayloadIncompletoErro,
@@ -85,7 +85,9 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
         summary="Envia uma notificação para um canal de destino",
     )
     async def enviar_notificacao(
-        request: NotificacaoRequest, api_key: str = Depends(exigir_api_key)
+        request: NotificacaoRequest,
+        tarefas: BackgroundTasks,
+        api_key: str = Depends(exigir_api_key),
     ) -> NotificacaoResponse:
         entrada = EntradaNotificacao(
             api_key=api_key,
@@ -95,7 +97,7 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
             tipo=request.tipo,
         )
         try:
-            saida = caso_uso.executar(entrada)
+            notificacao = caso_uso.aceitar(entrada)
         except ChaveInvalidaErro as exc:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -112,10 +114,12 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
                 detail=str(exc),
             ) from exc
 
+        # A entrega (chamada ao provedor) roda depois que o 202 sai (RNF01).
+        tarefas.add_task(caso_uso.entregar, notificacao)
         return NotificacaoResponse(
-            status=saida.status,
-            mensagem=saida.mensagem,
-            notificacao_id=saida.notificacao_id,
+            status="aceito",
+            mensagem="Notificação recebida e encaminhada para envio",
+            notificacao_id=notificacao.id,
         )
 
     app.mount("/painel", StaticFiles(directory=DIRETORIO_PAINEL, html=True), name="painel")

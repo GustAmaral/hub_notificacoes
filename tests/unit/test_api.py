@@ -9,6 +9,8 @@ externos.
 """
 
 import asyncio
+import json
+import time
 
 from httpx import ASGITransport, AsyncClient
 
@@ -16,6 +18,7 @@ from src.api.autenticacao import carregar_chaves_api
 from src.api.main import criar_app
 from src.application.caso_uso import EnviarNotificacao
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+from tests.conftest import AdapterFalso
 
 CHAVE_VALIDA = "chave-valida"
 
@@ -27,10 +30,9 @@ PAYLOAD_VALIDO = {
 }
 
 
-def _montar_app(adaptador):
-    repositorio = RepositorioTentativasEmMemoria()
+def _montar_app(adaptador, repositorio=None):
     caso_uso = EnviarNotificacao(
-        repositorio=repositorio,
+        repositorio=repositorio if repositorio is not None else RepositorioTentativasEmMemoria(),
         adaptadores={adaptador.canal: adaptador},
         chaves_validas={CHAVE_VALIDA},
     )
@@ -71,15 +73,104 @@ class TestAPIEnvio:
 
         assert resposta.status_code == 422
 
-    def test_adaptador_falha_retorna_202_com_status_de_falha(
+    def test_falha_do_provedor_nao_muda_o_202_e_vai_para_o_historico(
         self, adapter_falso_falha
     ):
-        app = _montar_app(adapter_falso_falha)
+        repositorio = RepositorioTentativasEmMemoria()
+        app = _montar_app(adapter_falso_falha, repositorio)
         resposta = _run(_post(app, PAYLOAD_VALIDO))
 
         assert resposta.status_code == 202
-        body = resposta.json()
-        assert body["status"] == "aceito_com_falha"
+        assert resposta.json()["status"] == "aceito"
+        [tentativa] = repositorio.listar()
+        assert tentativa.status.value == "falhou"
+
+
+class AdapterLento(AdapterFalso):
+    """Provedor que demora: registra quando o envio começa e termina."""
+
+    def __init__(self, eventos, segundos):
+        super().__init__(canal="discord")
+        self.eventos = eventos
+        self.segundos = segundos
+
+    def enviar(self, mensagem_formatada, destino):
+        self.eventos.append("envio_inicio")
+        time.sleep(self.segundos)
+        self.eventos.append("envio_fim")
+        return True
+
+
+async def _post_asgi(app, payload, eventos, repositorio):
+    """Chama o app direto pelo protocolo ASGI e anota quando a resposta sai.
+
+    O ASGITransport do httpx só devolve a resposta depois das tarefas em
+    segundo plano; aqui o `send` mostra o momento real em que o 202 sai.
+    """
+    corpo = json.dumps(payload).encode()
+    escopo = {
+        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+        "method": "POST", "scheme": "http", "path": "/notificacoes", "raw_path": b"/notificacoes",
+        "query_string": b"", "root_path": "", "client": ("teste", 123), "server": ("testserver", 80),
+        "headers": [
+            (b"content-type", b"application/json"),
+            (b"content-length", str(len(corpo)).encode()),
+            (b"x-api-key", CHAVE_VALIDA.encode()),
+        ],
+    }
+    mensagens = [{"type": "http.request", "body": corpo, "more_body": False}]
+    resposta = {}
+
+    async def receive():
+        return mensagens.pop(0) if mensagens else {"type": "http.disconnect"}
+
+    async def send(mensagem):
+        if mensagem["type"] == "http.response.start":
+            resposta["status"] = mensagem["status"]
+        if mensagem["type"] == "http.response.body" and not mensagem.get("more_body"):
+            eventos.append("resposta")
+            resposta["segundos"] = time.perf_counter() - inicio
+            resposta["tentativas_no_202"] = len(repositorio.listar())
+
+    inicio = time.perf_counter()
+    await app(escopo, receive, send)
+    return resposta
+
+
+class TestAceiteAssincrono:
+    """RNF01: o 202 sai antes da chamada ao provedor, que roda em segundo plano."""
+
+    def test_resposta_sai_antes_do_fim_do_envio(self):
+        eventos = []
+        repositorio = RepositorioTentativasEmMemoria()
+        app = _montar_app(AdapterLento(eventos, segundos=0.6), repositorio)
+
+        resposta = _run(_post_asgi(app, PAYLOAD_VALIDO, eventos, repositorio))
+
+        assert resposta["status"] == 202
+        assert eventos == ["resposta", "envio_inicio", "envio_fim"]
+        assert resposta["segundos"] < 0.5
+
+    def test_resultado_e_gravado_no_historico_depois_do_202(self):
+        eventos = []
+        repositorio = RepositorioTentativasEmMemoria()
+        app = _montar_app(AdapterLento(eventos, segundos=0.05), repositorio)
+
+        resposta = _run(_post_asgi(app, PAYLOAD_VALIDO, eventos, repositorio))
+
+        assert resposta["tentativas_no_202"] == 0
+        [tentativa] = repositorio.listar()
+        assert tentativa.status.value == "entregue"
+
+    def test_requisicao_recusada_nao_agenda_envio(self, adapter_falso_sucesso):
+        repositorio = RepositorioTentativasEmMemoria()
+        app = _montar_app(adapter_falso_sucesso, repositorio)
+
+        resposta = _run(_post(app, {**PAYLOAD_VALIDO, "canal": "whatsapp"}))
+
+        assert resposta.status_code == 400
+        assert adapter_falso_sucesso.enviou is False
+        assert repositorio.listar() == []
 
 
 class TestAutenticacaoPorHeader:
