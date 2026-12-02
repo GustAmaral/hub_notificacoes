@@ -11,7 +11,7 @@
 #   limpar     remove o código da demo
 #
 # Uso (a partir da main atualizada; ver docs/DEMO_PIPELINE.md):
-#   bash demo_pipeline.sh <passo> [--sem-push] [--issue N]
+#   bash tools/demo_pipeline.sh <passo> [--sem-push] [--issue N]
 # Requer: git, python com as dependências do projeto (pytest), gh autenticado e jq.
 set -euo pipefail
 
@@ -53,7 +53,7 @@ cabecalho() {
   cat <<'PY'
 """Código da demonstração ao vivo do pipeline (seminário INF323).
 
-Não faz parte do produto: sai com `demo_pipeline.sh limpar` depois da apresentação.
+Não faz parte do produto: sai com `bash tools/demo_pipeline.sh limpar` depois da apresentação.
 """
 PY
   if [ "${1:-}" = "com-dataclass" ]; then
@@ -284,7 +284,7 @@ case "$passo" in
     gravar "$(cabecalho)$(rotulo_quebrado)" "$(teste_rotulo)"
     conferir
     commitar "feat(demo): rótulo do status em maiúsculas (quebra um teste de propósito)"
-    echo "Depois de mostrar o CI vermelho e o deploy pulado: bash demo_pipeline.sh 2-desfazer"
+    echo "Depois de mostrar o CI vermelho e o deploy pulado: bash tools/demo_pipeline.sh 2-desfazer"
     ;;
   2-desfazer)
     preparar
