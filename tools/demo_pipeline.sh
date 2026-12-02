@@ -263,13 +263,41 @@ commitar() {  # $1 = mensagem
   fi
 }
 
+# Issues de smell abertas (JSON). Tenta 3 vezes: a API do GitHub às vezes falha por alguns segundos.
+issues_abertas() {
+  local tentativa saida
+  for tentativa in 1 2 3; do
+    if saida=$(gh issue list --state open --label code-smell --limit 100 --json number,title 2>/dev/null); then
+      printf '%s' "$saida"
+      return 0
+    fi
+    echo "Sem resposta do GitHub (tentativa $tentativa de 3)..." >&2
+    [ "$tentativa" = 3 ] || sleep 5
+  done
+  erro "sem conexão com o GitHub (api.github.com). Confira a internet ou https://githubstatus.com e rode o passo de novo"
+}
+
+# Números das issues da demo abertas, um por linha.
+issues_da_demo() {
+  printf '%s' "$1" | jq -r --arg a "$TITULO_PARAMETROS" --arg b "$TITULO_LONGO" \
+    '.[] | select(.title == $a or .title == $b) | .number'
+}
+
 issue_aberta() {  # $1 = título exato da issue de smell
   if [ -n "$issue" ]; then echo "$issue"; return; fi
-  local numero
-  numero=$(gh issue list --state open --label code-smell --limit 100 --json number,title \
-    | jq -r --arg t "$1" '[.[] | select(.title == $t)][0].number // empty')
+  local abertas numero
+  abertas=$(issues_abertas) || exit 1
+  numero=$(printf '%s' "$abertas" | jq -r --arg t "$1" '[.[] | select(.title == $t)][0].number // empty')
   [ -n "$numero" ] || erro "não achei issue aberta \"$1\". O job de smells do passo 3 já terminou? Ou passe --issue N"
   echo "$numero"
+}
+
+# Com uma issue da demo ainda aberta, o pipeline não cria outra igual: o passo 3 pareceria não funcionar.
+exigir_sem_issues_da_demo() {
+  local abertas sobras
+  abertas=$(issues_abertas) || exit 1
+  sobras=$(issues_da_demo "$abertas" | sed 's/^/#/' | paste -sd' ' -)
+  [ -z "$sobras" ] || erro "já há issues da demo abertas ($sobras). Com elas abertas o pipeline não cria issue nova. Rode 'bash tools/demo_pipeline.sh limpar' (que as fecha) e depois o passo 3"
 }
 
 case "$passo" in
@@ -295,6 +323,7 @@ case "$passo" in
     ;;
   3)
     preparar
+    exigir_sem_issues_da_demo
     gravar "$(cabecalho)$(rotulo_ok)$(aviso_com_cinco_parametros)$(resumo_longo)" \
       "$(teste_rotulo)$(teste_aviso_parametros)$(teste_resumo)"
     conferir
@@ -324,11 +353,10 @@ Closes #$numero"
     ;;
   limpar)
     preparar
-    git rm --quiet -- "$MODULO" "$TESTE"
     # Fecha pelo commit as issues da demo que ainda estiverem abertas (a do passo 5, no mínimo).
-    sobras=$(gh issue list --state open --label code-smell --limit 100 --json number,title \
-      | jq -r --arg a "$TITULO_PARAMETROS" --arg b "$TITULO_LONGO" \
-        '.[] | select(.title == $a or .title == $b) | "Closes #\(.number)"')
+    abertas=$(issues_abertas) || exit 1
+    sobras=$(issues_da_demo "$abertas" | sed 's/^/Closes #/')
+    git rm --quiet -- "$MODULO" "$TESTE"
     git commit --quiet -m "chore(demo): remove o código da demonstração do pipeline${sobras:+
 
 $sobras}"

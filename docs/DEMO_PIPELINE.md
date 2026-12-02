@@ -21,7 +21,10 @@ git switch main && git pull --ff-only
 git fetch origin && git show origin/demo/pipeline-ao-vivo:tools/demo_pipeline.sh > /tmp/demo_pipeline.sh
 ```
 
-4. Deixe abertas a aba **Actions**, a lista de **Issues** (filtro `label:code-smell`) e o painel em
+4. Confira que **não há issue da demo aberta** (`gh issue list --label code-smell`). O pipeline não cria
+   issue com o mesmo título de uma que já está aberta, então sobras de um ensaio fariam o passo 3 parecer
+   não funcionar. O passo 3 se recusa a rodar nesse caso; `bash tools/demo_pipeline.sh limpar` fecha as sobras.
+5. Deixe abertas a aba **Actions**, a lista de **Issues** (filtro `label:code-smell`) e o painel em
    produção (o rodapé mostra o commit no ar).
 
 ## Na hora
@@ -56,6 +59,12 @@ minutos para publicar. Para caber no tempo do seminário:
 - Abra o painel alguns minutos antes: o plano gratuito do Render suspende a app ociosa.
 
 ## Se algo der errado
+
+- **"sem conexão com o GitHub (api.github.com)":** o `gh` não conseguiu falar com o GitHub nem depois de três
+  tentativas. Nada foi commitado; espere alguns segundos e rode o mesmo passo de novo.
+- **"já há issues da demo abertas":** sobras de um ensaio anterior. Rode o `limpar` e recomece pelo passo 3.
+- **Não apague runs nem issues entre os passos 3 e 5:** os passos 4 e 5 procuram as issues abertas no passo 3.
+  Para limpar o histórico, apague só depois do `limpar`.
 
 - **"há mudanças não commitadas":** `git stash` e rode de novo.
 - **O push foi recusado** porque alguém mexeu na `main`: o script já faz `git pull --ff-only` antes de
