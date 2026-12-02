@@ -1,7 +1,8 @@
 """Testes do histórico e das estatísticas reais (A4).
 
-Rastreabilidade: RF13 (histórico de entregas), RF14 (estatísticas) e
-RNF03 (o destino completo nunca é devolvido).
+Rastreabilidade: RF13 (histórico de entregas), RF14 (estatísticas),
+RF15 (acesso só com a sessão do administrador) e RNF03 (o destino completo
+nunca é devolvido).
 """
 
 import asyncio
@@ -13,15 +14,13 @@ from src.api.main import criar_app
 from src.application.mascaramento import mascarar_destino
 from src.domain.entidades import Tentativa
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+from tests.conftest import cabecalho_sessao
 
-TOKEN = "segredo"
-ADMIN = {"X-Admin-Token": TOKEN}
 WEBHOOK = "https://discord.com/api/webhooks/123456/token-secreto-a1b2"
 
 
 @pytest.fixture(autouse=True)
-def _ambiente(monkeypatch):
-    monkeypatch.setenv("ADMIN_TOKEN", TOKEN)
+def _ambiente(monkeypatch, admin_configurado):
     monkeypatch.setenv("HUB_API_KEYS", "chave-dev")
 
 
@@ -40,7 +39,8 @@ async def _chamar(app, metodo, caminho, **kwargs):
         return await client.request(metodo, caminho, **kwargs)
 
 
-def _get(app, caminho, headers=ADMIN):
+def _get(app, caminho, logado=True):
+    headers = cabecalho_sessao(app) if logado else {}
     return asyncio.run(_chamar(app, "GET", caminho, headers=headers))
 
 
@@ -75,7 +75,7 @@ class TestHistorico:
         assert _get(criar_app(repositorio=RepositorioTentativasEmMemoria()), "/historico").json() == []
 
     def test_sem_token_retorna_401(self, repositorio):
-        assert _get(criar_app(repositorio=repositorio), "/historico", headers={}).status_code == 401
+        assert _get(criar_app(repositorio=repositorio), "/historico", logado=False).status_code == 401
 
 
 class TestEstatisticas:
@@ -98,7 +98,7 @@ class TestEstatisticas:
         assert corpo["canal_mais_usado"] is None and corpo["total_por_canal"] == {}
 
     def test_sem_token_retorna_401(self, repositorio):
-        assert _get(criar_app(repositorio=repositorio), "/estatisticas", headers={}).status_code == 401
+        assert _get(criar_app(repositorio=repositorio), "/estatisticas", logado=False).status_code == 401
 
 
 class TestRepositorioCompartilhado:
