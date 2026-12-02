@@ -67,7 +67,7 @@ def criar_app(
     )
 
     repositorio = repositorio if repositorio is not None else _criar_repositorio_padrao()
-    caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
     app.state.historico = GerenciadorHistorico(repositorio)
     for rotas in (rotas_sistema, rotas_admin, rotas_notificacoes):
         app.include_router(rotas.router)
