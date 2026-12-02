@@ -4,14 +4,179 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hub Unificado — Painel</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+  <script src="login.js" defer></script>
+  <script src="enviar.js" defer></script>
+  <script src="historico.js" defer></script>
+  <script src="estatisticas.js" defer></script>
 </head>
 <body>
-  <h1>Hub Unificado</h1>
-  <p>Painel em construção. Versão em execução: <span id="versao">carregando…</span></p>
-  <script>
-    fetch("/versao").then(r => r.json()).then(v => {
-      document.getElementById("versao").textContent = v.versao + " (" + v.commit.slice(0, 7) + ")";
-    });
-  </script>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div class="marca">
+        <span class="marca-icone" aria-hidden="true">◆</span>
+        <span class="marca-nome">Hub Unificado</span>
+        <span class="marca-sub">Painel de notificações</span>
+      </div>
+      <div class="topo-acoes" id="topo-acoes" hidden>
+        <nav class="abas" role="tablist" aria-label="Seções do painel">
+          <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
+          <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
+          <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
+        </nav>
+        <button type="button" class="botao botao-discreto" id="botao-sair">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="tela-login" id="tela-login" hidden>
+      <form class="cartao login" id="form-login" novalidate>
+        <h1>Entrar no painel</h1>
+        <p class="tela-descricao">Informe o token de administrador (variável <code>ADMIN_TOKEN</code> do servidor).</p>
+        <label class="campo">
+          <span class="campo-rotulo">Token de administrador</span>
+          <input type="password" id="login-token" name="token" autocomplete="current-password" required>
+        </label>
+        <p class="aviso aviso-erro" id="login-erro" role="alert" hidden></p>
+        <button type="submit" class="botao botao-primario" id="login-entrar">Entrar</button>
+      </form>
+    </section>
+
+    <section class="tela" id="tela-enviar" role="tabpanel" aria-labelledby="aba-enviar" hidden>
+      <h1>Enviar notificação</h1>
+      <p class="tela-descricao">Dispara uma notificação pelo Hub para o Discord ou para um e-mail.</p>
+      <div class="envio">
+        <form class="cartao" id="form-enviar" novalidate>
+          <div class="grade-2">
+            <label class="campo">
+              <span class="campo-rotulo">Canal</span>
+              <select id="enviar-canal" name="canal">
+                <option value="discord">Discord</option>
+                <option value="email">E-mail</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span class="campo-rotulo">Tipo</span>
+              <input id="enviar-tipo" name="tipo" value="alerta" list="tipos-sugeridos">
+              <datalist id="tipos-sugeridos">
+                <option value="alerta"></option>
+                <option value="informativo"></option>
+                <option value="lembrete"></option>
+              </datalist>
+            </label>
+          </div>
+          <label class="campo">
+            <span class="campo-rotulo" id="enviar-destino-rotulo">URL do webhook</span>
+            <input id="enviar-destino" name="destino" type="password" autocomplete="off" spellcheck="false">
+            <span class="campo-ajuda" id="enviar-destino-ajuda"></span>
+          </label>
+          <label class="campo">
+            <span class="campo-rotulo">Mensagem</span>
+            <textarea id="enviar-conteudo" name="conteudo" rows="4" maxlength="2000"></textarea>
+          </label>
+          <label class="campo">
+            <span class="campo-rotulo">Chave de API</span>
+            <input id="enviar-chave" name="chave" type="password" autocomplete="off" spellcheck="false">
+            <span class="campo-ajuda">Uma das chaves de <code>HUB_API_KEYS</code>, enviada no header <code>X-API-Key</code>.</span>
+          </label>
+          <button type="submit" class="botao botao-primario" id="enviar-botao">Enviar notificação</button>
+        </form>
+        <div class="resultado" id="enviar-resultado" aria-live="polite" hidden></div>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-historico" role="tabpanel" aria-labelledby="aba-historico" hidden>
+      <h1>Histórico de entregas</h1>
+      <p class="tela-descricao">Cada tentativa de entrega aos canais, da mais recente para a mais antiga.</p>
+      <div class="cartao">
+        <form class="filtros" id="historico-filtros">
+          <label class="campo campo-linha">
+            <span class="campo-rotulo">Canal</span>
+            <select id="historico-canal">
+              <option value="">Todos</option>
+              <option value="discord">Discord</option>
+              <option value="email">E-mail</option>
+            </select>
+          </label>
+          <label class="campo campo-linha">
+            <span class="campo-rotulo">Status</span>
+            <select id="historico-status">
+              <option value="">Todos</option>
+              <option value="entregue">Entregue</option>
+              <option value="falhou">Falhou</option>
+            </select>
+          </label>
+          <label class="alternar">
+            <input type="checkbox" id="historico-auto" checked>
+            <span>Atualizar a cada 5 s</span>
+          </label>
+          <span class="filtros-espaco"></span>
+          <span class="atualizado" id="historico-atualizado" aria-live="polite"></span>
+          <button type="button" class="botao botao-discreto" id="historico-atualizar">Atualizar</button>
+        </form>
+        <p class="aviso aviso-erro" id="historico-aviso" role="status" hidden></p>
+        <div class="tabela-rolagem">
+          <table class="tabela" id="historico-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Quando</th>
+                <th scope="col">Canal</th>
+                <th scope="col">Destino</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="numero">Latência</th>
+                <th scope="col">Erro</th>
+              </tr>
+            </thead>
+            <tbody id="historico-linhas"></tbody>
+          </table>
+        </div>
+        <p class="estado" id="historico-estado" hidden></p>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-estatisticas" role="tabpanel" aria-labelledby="aba-estatisticas" hidden>
+      <h1>Estatísticas</h1>
+      <p class="tela-descricao">Volume, taxa de sucesso e latência das entregas.</p>
+      <div class="barra-acoes">
+        <span class="atualizado" id="estatisticas-atualizado" aria-live="polite"></span>
+        <button type="button" class="botao botao-discreto" id="estatisticas-atualizar">Atualizar</button>
+      </div>
+      <p class="aviso aviso-erro" id="estatisticas-aviso" role="status" hidden></p>
+      <div class="kpis" id="estatisticas-kpis">
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Total de envios</span>
+          <span class="kpi-valor" id="kpi-total">—</span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Taxa de sucesso</span>
+          <span class="kpi-valor" id="kpi-taxa">—</span>
+          <span class="medidor" aria-hidden="true"><span class="medidor-preenchido" id="kpi-taxa-medidor"></span></span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Latência média</span>
+          <span class="kpi-valor" id="kpi-latencia-media">—</span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Latência máxima</span>
+          <span class="kpi-valor" id="kpi-latencia-maxima">—</span>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Envios por canal</h2>
+        <p class="kpi-nota" id="estatisticas-canal-mais-usado"></p>
+        <ul class="barras" id="estatisticas-barras"></ul>
+        <p class="estado" id="estatisticas-estado" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape-conteudo">
+      <span>Hub Unificado de Webhooks e Notificações</span>
+      <span class="rodape-versao">Versão <span id="versao">carregando…</span></span>
+    </div>
+  </footer>
 </body>
 </html>
