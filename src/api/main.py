@@ -11,11 +11,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from src.api import rotas_admin, rotas_sistema
+from src.api.autenticacao import carregar_chaves_api, exigir_api_key
 from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao, SaidaNotificacao
 from src.domain.excecoes import (
@@ -32,9 +33,8 @@ DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
 
 
 class NotificacaoRequest(BaseModel):
-    """Payload de entrada da requisição HTTP."""
+    """Payload de entrada da requisição HTTP (a API Key vai no header X-API-Key)."""
 
-    api_key: str
     canal: str
     destino: str
     conteudo: str
@@ -57,7 +57,7 @@ def _criar_caso_uso_padrao() -> EnviarNotificacao:
             "discord": DiscordAdapter(),
             "email": EmailAdapter(),
         },
-        chaves_validas={"chave-valida-exemplo"},
+        chaves_validas=carregar_chaves_api(),
     )
 
 
@@ -84,9 +84,11 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
         status_code=status.HTTP_202_ACCEPTED,
         summary="Envia uma notificação para um canal de destino",
     )
-    async def enviar_notificacao(request: NotificacaoRequest) -> NotificacaoResponse:
+    async def enviar_notificacao(
+        request: NotificacaoRequest, api_key: str = Depends(exigir_api_key)
+    ) -> NotificacaoResponse:
         entrada = EntradaNotificacao(
-            api_key=request.api_key,
+            api_key=api_key,
             canal=request.canal,
             destino=request.destino,
             conteudo=request.conteudo,

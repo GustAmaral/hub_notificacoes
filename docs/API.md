@@ -3,20 +3,21 @@
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
-> **Estado atual (tarefa A1):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
+> **Estado atual (tarefas A1 e A2):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
 > `/estatisticas` já respeitam o contrato e a autenticação, mas devolvem **dados fixos de exemplo**
-> até a tarefa A4. `POST /notificacoes` ainda recebe `api_key` no corpo até a tarefa A2.
+> até a tarefa A4. `POST /notificacoes` já autentica pelo header `X-API-Key` (A2).
 
 ## Variáveis de ambiente
 
 | Variável | Uso | Desenvolvimento local |
 |---|---|---|
 | `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
-| `HUB_API_KEYS` | Chaves de cliente, separadas por vírgula (A2) | — |
+| `HUB_API_KEYS` | Chaves de cliente (header `X-API-Key`), separadas por vírgula. Sem ela, `POST /notificacoes` recusa tudo com `401` | `export HUB_API_KEYS=chave-dev-1,chave-dev-2` |
 | `DISCORD_WEBHOOK_URL` | Webhook padrão do canal Discord (A6) | — |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
-Rodar localmente: `ADMIN_TOKEN=dev uvicorn src.api.main:app --reload` e abrir `http://localhost:8000/painel/`.
+Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
+`http://localhost:8000/painel/`. As variáveis são lidas na inicialização; depois de mudá-las, reinicie o servidor.
 
 ## Endpoints
 
@@ -48,11 +49,12 @@ Header `X-Admin-Token`. `200`:
 `taxa_sucesso` vai de 0 a 1. Com histórico vazio, `canal_mais_usado` é `null` e os números são 0.
 
 ### `POST /notificacoes`
-Header `X-API-Key` (A2; hoje a chave ainda vai no corpo como `api_key`).
+Header `X-API-Key` com uma das chaves de `HUB_API_KEYS`. O corpo não leva a chave.
 Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": "..."}`
 (`destino` opcional no Discord a partir da A6).
 `202` `{"status": "aceito", "mensagem": "...", "notificacao_id": "<uuid>"}`;
-`400` canal não suportado; `401` chave inválida; `422` payload incompleto.
+`400` canal não suportado; `401` header ausente ou chave inválida (verificado antes do corpo);
+`422` payload incompleto.
 
 ### `/painel/`
 Painel web estático (`src/web/static`), de responsabilidade do front-end.

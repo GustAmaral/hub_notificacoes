@@ -64,8 +64,10 @@ mantê-las em faixas saudáveis:
    de `enviar()` sem alterar o núcleo.
 2. **Repositório em memória.** Suficiente para o MVP; a interface `RepositorioTentativas` permite
    trocar por persistência real sem impacto no caso de uso.
-3. **API Keys estáticas.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase; o conjunto
-   de chaves válidas é injetado, o que já exercita a regra RN01.
+3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.
+   As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
+   (`src/api/autenticacao.py`) e injetadas no caso de uso, que aplica a regra RN01. O cliente envia a
+   chave no header `X-API-Key`.
 4. **Envio síncrono no MVP.** O endpoint responde 202 e o registro de tentativa é feito no mesmo
    fluxo. A fila persistente (RNF02) e o reenvio automático (UC06) ficam para a próxima fase.
 
