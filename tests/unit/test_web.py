@@ -49,15 +49,32 @@ def test_painel_carrega_css_e_js_proprios():
     assert "/versao" in js.text
 
 
-def test_painel_tem_login_com_token_e_botao_sair():
+def test_rf15_login_e01_pede_email_e_senha():
+    """Protótipo E01: título, "Acesso do administrador", e-mail, senha, erro e Entrar (#67)."""
     html = _run(_get("/painel/")).text
-    assert 'id="form-login"' in html and 'type="password"' in html
-    assert 'id="botao-sair"' in html
-    assert 'src="login.js"' in html
+    for trecho in ('id="form-login"', 'id="login-email"', 'type="email"', 'id="login-senha"',
+                   'type="password"', 'id="login-erro"', 'id="login-entrar"', "Acesso do administrador"):
+        assert trecho in html, trecho
+    assert 'id="login-token"' not in html
 
     js = _run(_get("/painel/login.js")).text
-    assert "/estatisticas" in js and "X-Admin-Token" in js
-    assert "sessionStorage" in _run(_get("/painel/app.js")).text
+    assert '"/auth/login"' in js and "Credenciais inválidas." in js and "Retry-After" in js
+
+
+def test_rf15_cabecalho_mostra_o_usuario_e_sair():
+    html = _run(_get("/painel/")).text
+    assert 'id="usuario-atual"' in html and 'id="botao-sair"' in html
+    nucleo = _run(_get("/painel/app.js")).text
+    assert '"/auth/me"' in nucleo and '"/auth/logout"' in nucleo
+
+
+def test_rnf03_painel_nao_guarda_token_de_administrador():
+    """A sessão é o cookie HttpOnly da API; nenhum arquivo do painel lida com token (#67)."""
+    pasta = Path(__file__).resolve().parents[2] / "src" / "web" / "static"
+    for arquivo in pasta.iterdir():
+        texto = arquivo.read_text(encoding="utf-8")
+        for proibido in ("X-Admin-Token", "adminToken", "localStorage"):
+            assert proibido not in texto, f"{arquivo.name} cita {proibido}"
 
 
 def test_tela_enviar_tem_formulario_completo():
@@ -109,7 +126,7 @@ def test_painel_responde_200_com_os_elementos_principais():
     assert resposta.status_code == 200
     assert resposta.headers["content-type"].startswith("text/html")
     html = resposta.text
-    for elemento in ("form-login", "topo-acoes", "botao-sair", "versao",
+    for elemento in ("form-login", "topo", "usuario-atual", "botao-sair", "versao",
                      "tela-enviar", "tela-historico", "tela-estatisticas"):
         assert f'id="{elemento}"' in html, elemento
 

@@ -13,7 +13,7 @@
   <script src="aplicacoes.js" defer></script>
 </head>
 <body>
-  <header class="topo">
+  <header class="topo" id="topo" hidden>
     <div class="topo-conteudo">
       <div class="marca">
         <span class="marca-icone" aria-hidden="true">◆</span>
@@ -35,13 +35,17 @@
   <main class="conteudo">
     <section class="tela-login" id="tela-login" hidden>
       <form class="cartao login" id="form-login" novalidate>
-        <h1>Entrar no painel</h1>
-        <p class="tela-descricao">Informe o token de acesso do administrador.</p>
+        <h1 class="login-titulo">Hub Unificado</h1>
+        <p class="login-subtitulo">Acesso do administrador</p>
         <label class="campo">
-          <span class="campo-rotulo">Token de administrador</span>
-          <input type="password" id="login-token" name="token" autocomplete="current-password" required>
+          <span class="campo-rotulo">E-mail</span>
+          <input type="email" id="login-email" name="email" autocomplete="username" placeholder="admin@empresa.com" required>
         </label>
-        <p class="aviso aviso-erro" id="login-erro" role="alert" hidden></p>
+        <label class="campo">
+          <span class="campo-rotulo">Senha</span>
+          <input type="password" id="login-senha" name="senha" autocomplete="current-password" required>
+        </label>
+        <p class="login-erro" id="login-erro" role="alert" hidden></p>
         <button type="submit" class="botao botao-primario" id="login-entrar">Entrar</button>
       </form>
     </section>

@@ -6,10 +6,14 @@
   --borda: #dfe2ea;
   --texto: #1d2230;
   --texto-suave: #5d6578;
-  --destaque: #4f46e5;
-  --destaque-forte: #3f37c9;
-  --destaque-suave: #eceafd;
+  --destaque: #3b5b92;
+  --destaque-forte: #2f4a78;
+  --destaque-suave: #e8eef8;
   --sobre-destaque: #ffffff;
+  --barra: #3a3a3d;
+  --barra-texto: #f2f2f4;
+  --barra-texto-suave: #c9cad1;
+  --barra-ativa: #a9c1ea;
   --sucesso: #13795b;
   --sucesso-suave: #e3f5ee;
   --erro: #b42318;
@@ -30,10 +34,11 @@
     --borda: #2c3142;
     --texto: #e7e9f0;
     --texto-suave: #9aa1b5;
-    --destaque: #8b85ff;
-    --destaque-forte: #a39eff;
-    --destaque-suave: #26244a;
-    --sobre-destaque: #15133a;
+    --destaque: #8fb0e6;
+    --destaque-forte: #a9c3ef;
+    --destaque-suave: #1f2a3d;
+    --sobre-destaque: #0f1a2c;
+    --barra: #0d0f14;
     --sucesso: #4cc79a;
     --sucesso-suave: #14322a;
     --erro: #ff8a80;
@@ -61,12 +66,10 @@ body {
 h1 { font-size: 1.4rem; margin: 0 0 0.25rem; }
 h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
 
-/* --- topo e abas --- */
+/* --- topo e abas (protótipos E02 a E10: barra escura, abas e "usuário | Sair") --- */
 
-.topo {
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borda);
-}
+.topo { background: var(--barra); color: var(--barra-texto); }
+.topo[hidden] { display: none; }
 
 .topo-conteudo {
   max-width: 1080px;
@@ -74,36 +77,44 @@ h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
   padding: 0 1.25rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
   flex-wrap: wrap;
 }
 
-.marca { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.9rem 0; }
-.marca-icone { color: var(--destaque); font-size: 1.1rem; }
-.marca-nome { font-weight: 700; font-size: 1.1rem; }
-.marca-sub { color: var(--texto-suave); font-size: 0.85rem; }
+.marca-nome { font-weight: 700; font-size: 1.15rem; padding: 0.9rem 0; }
 
-.topo-acoes { display: flex; align-items: center; gap: 1rem; }
-.topo-acoes[hidden] { display: none; }
-
-.abas { display: flex; gap: 0.25rem; }
+.abas { display: flex; gap: 0.25rem; flex: 1; }
 
 .aba {
   padding: 1rem 0.9rem;
-  color: var(--texto-suave);
+  color: var(--barra-texto-suave);
   text-decoration: none;
-  font-weight: 600;
-  border-bottom: 3px solid transparent;
+  border-bottom: 4px solid transparent;
 }
 
-.aba:hover { color: var(--texto); }
-.aba:focus-visible { outline: 2px solid var(--destaque); outline-offset: -2px; }
+.aba:hover { color: var(--barra-texto); }
+.aba:focus-visible { outline: 2px solid var(--barra-ativa); outline-offset: -2px; }
 
 .aba[aria-selected="true"] {
-  color: var(--destaque);
-  border-bottom-color: var(--destaque);
+  color: var(--barra-texto);
+  font-weight: 700;
+  border-bottom-color: var(--barra-ativa);
 }
+
+.usuario { display: flex; align-items: center; gap: 0.5rem; color: var(--barra-texto-suave); font-size: 0.95rem; }
+.usuario-separador { opacity: 0.7; }
+
+.link-sair {
+  font: inherit;
+  color: var(--barra-texto-suave);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.link-sair:hover { color: var(--barra-texto); text-decoration: underline; }
+.link-sair:focus-visible { outline: 2px solid var(--barra-ativa); outline-offset: 2px; }
 
 /* --- conteúdo --- */
 
@@ -295,9 +306,14 @@ textarea { resize: vertical; min-height: 6rem; }
 
 /* --- login --- */
 
-.tela-login { display: flex; justify-content: center; padding-top: 2rem; }
+/* Protótipo E01: cartão central com título, subtítulo, e-mail, senha e erro em vermelho. */
+.tela-login { display: flex; justify-content: center; padding-top: 3rem; }
 .tela-login[hidden] { display: none; }
-.login { width: 100%; max-width: 420px; }
+.login { width: 100%; max-width: 400px; padding: 2rem 2.25rem; }
+.login-titulo { text-align: center; font-size: 1.6rem; margin: 0; }
+.login-subtitulo { text-align: center; color: var(--texto-suave); margin: 0.25rem 0 1.5rem; }
+.login-erro { color: var(--erro); font-size: 0.9rem; margin: -0.25rem 0 1rem; }
+.login-erro[hidden] { display: none; }
 .login .botao { width: 100%; }
 
 /* --- rodapé --- */
@@ -327,9 +343,9 @@ textarea { resize: vertical; min-height: 6rem; }
 }
 
 @media (max-width: 640px) {
-  .marca-sub { display: none; }
   .aba { padding: 0.75rem 0.6rem; }
-  .topo-acoes { width: 100%; justify-content: space-between; }
+  .abas { order: 3; width: 100%; }
+  .usuario { margin-left: auto; }
   .grade-2 { grid-template-columns: 1fr; }
   .barra-linha { grid-template-columns: 1fr auto; }
   .barra-trilho { grid-column: 1 / -1; grid-row: 2; }

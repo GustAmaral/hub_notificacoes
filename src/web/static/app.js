@@ -11,32 +11,46 @@
 const Painel = (() => {
   const TELAS = ["aplicacoes", "enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
-  const CHAVE_TOKEN = "hub.adminToken";
   const ganchos = {};
   let telaAberta = null;
+  let administrador = null;
   let aoDeslogar = () => {};
 
-  // --- sessão (token guardado só nesta aba do navegador) ---
+  // --- sessão (cookie HttpOnly; o navegador envia sozinho) ---
 
   const sessao = {
-    token: () => window.sessionStorage.getItem(CHAVE_TOKEN),
-    entrar(token) {
-      window.sessionStorage.setItem(CHAVE_TOKEN, token);
-      atualizarSessao();
+    logado: () => administrador !== null,
+    /* Pergunta à API quem está logado; sem sessão, mostra o login. */
+    async verificar() {
+      try {
+        const resposta = await fetch("/auth/me");
+        if (resposta.ok) return sessao.entrar(await resposta.json());
+      } catch {
+        // API fora do ar: o login mostra o erro quando a pessoa tentar entrar.
+      }
+      mostrarSessao();
     },
-    sair(motivo) {
-      window.sessionStorage.clear(); // token e chave de API lembrada no envio
-      atualizarSessao(motivo);
+    entrar(dados) {
+      administrador = dados;
+      mostrarSessao();
+    },
+    /* Encerra a sessão na API e volta ao login, com um motivo opcional. */
+    async sair(motivo) {
+      administrador = null;
+      window.sessionStorage.clear(); // chave de API lembrada na tela Enviar
+      mostrarSessao(motivo);
+      await fetch("/auth/logout", { method: "POST" }).catch(() => {});
     },
     aoDeslogar(callback) {
       aoDeslogar = callback;
     },
   };
 
-  function atualizarSessao(motivo) {
-    const logado = Boolean(sessao.token());
-    document.getElementById("topo-acoes").hidden = !logado;
+  function mostrarSessao(motivo) {
+    const logado = sessao.logado();
+    document.getElementById("topo").hidden = !logado;
     document.getElementById("tela-login").hidden = logado;
+    document.getElementById("usuario-atual").textContent = logado ? administrador.email : "";
     if (logado) {
       abrirTela(telaDoHash());
     } else {
@@ -64,7 +78,7 @@ const Painel = (() => {
   }
 
   function abrirTela(nome) {
-    if (!sessao.token()) return;
+    if (!sessao.logado()) return;
     if (telaAberta && telaAberta !== nome) ganchos[telaAberta]?.aoSair?.();
     for (const tela of TELAS) {
       const ativa = tela === nome;
@@ -99,7 +113,7 @@ const Painel = (() => {
 
   // --- chamadas administrativas ---
 
-  const MOTIVO_401 = "Sua sessão expirou ou o token de administrador mudou. Entre de novo.";
+  const MOTIVO_401 = "Sua sessão expirou. Entre de novo.";
 
   /* Chamada a uma rota de administrador (GET por padrão; `metodo` e `dados`
    * para gravar, com `dados` enviados em JSON). Devolve o JSON ou lança um
@@ -142,7 +156,7 @@ const Painel = (() => {
   function iniciar() {
     window.addEventListener("hashchange", () => abrirTela(telaDoHash()));
     document.getElementById("botao-sair").addEventListener("click", () => sessao.sair());
-    atualizarSessao();
+    sessao.verificar();
     carregarVersao();
   }
 

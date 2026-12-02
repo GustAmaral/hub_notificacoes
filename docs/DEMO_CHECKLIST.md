@@ -3,14 +3,15 @@
 Roteiro para conferir o painel em produção (Render) antes e durante a apresentação. Cobre os quatro
 fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o resultado observado.
 
-> **Credenciais:** a URL do webhook do Discord, o `ADMIN_TOKEN` e as chaves de `HUB_API_KEYS` não podem
-> aparecer em commit, print ou slide. No painel, os campos de token, chave e webhook ficam ocultos; não
-> abra o `/docs` nem o painel do Render na tela projetada.
+> **Credenciais:** a URL do webhook do Discord, a senha do administrador, a `SECRET_KEY` e as chaves de
+> `HUB_API_KEYS` não podem aparecer em commit, print ou slide. No painel, os campos de senha, chave e
+> webhook ficam ocultos; não abra o `/docs` nem o painel do Render na tela projetada.
 
 ## 0. Preparação
 
-- [ ] No Render, as variáveis estão definidas: `ADMIN_TOKEN`, `HUB_API_KEYS` e, se a A6 já estiver no
-      ar, `DISCORD_WEBHOOK_URL` (ver `docs/API.md`).
+- [ ] No Render, as variáveis estão definidas: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SECRET_KEY`,
+      `HUB_API_KEYS` e `DISCORD_WEBHOOK_URL` (ver `docs/API.md`). Com a `SECRET_KEY` fixa, a sessão
+      sobrevive ao redeploy.
 - [ ] O último deploy terminou e `https://<app>.onrender.com/health` responde `{"status": "ok"}`.
 - [ ] `https://<app>.onrender.com/versao` mostra o commit esperado, o mesmo do último merge na `main`.
 - [ ] **O histórico fica em memória e começa vazio a cada deploy ou reinício.** Faça os envios de teste
@@ -58,7 +59,7 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
-| 5.1 | Com o Histórico aberto, trocar o `ADMIN_TOKEN` no Render e esperar o redeploy | O painel volta ao login com "Sua sessão expirou…" | [ ] |
+| 5.1 | Com o Histórico aberto, trocar a `SECRET_KEY` no Render e esperar o redeploy | O painel volta ao login com "Sua sessão expirou. Entre de novo." | [ ] |
 | 5.2 | Rodando localmente, parar o servidor com o Histórico aberto | Faixa "Sem conexão com a API…" e as linhas continuam na tela | [ ] |
 
 ## Registro da execução
