@@ -64,3 +64,14 @@ def test_tela_enviar_tem_formulario_completo():
 
     js = _run(_get("/painel/enviar.js")).text
     assert '"/notificacoes"' in js and '"X-API-Key"' in js
+
+
+def test_tela_historico_tem_filtros_tabela_e_atualizacao_automatica():
+    html = _run(_get("/painel/")).text
+    for elemento in ("historico-canal", "historico-status", "historico-auto", "historico-atualizar", "historico-linhas"):
+        assert f'id="{elemento}"' in html
+    assert 'value="entregue"' in html and 'value="falhou"' in html
+
+    js = _run(_get("/painel/historico.js")).text
+    assert "/historico?" in js and "5000" in js
+    assert ".badge-entregue" in _run(_get("/painel/app.css")).text

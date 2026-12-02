@@ -8,6 +8,7 @@
   <script src="app.js" defer></script>
   <script src="login.js" defer></script>
   <script src="enviar.js" defer></script>
+  <script src="historico.js" defer></script>
 </head>
 <body>
   <header class="topo">
@@ -88,7 +89,49 @@
     <section class="tela" id="tela-historico" role="tabpanel" aria-labelledby="aba-historico" hidden>
       <h1>Histórico de entregas</h1>
       <p class="tela-descricao">Cada tentativa de entrega aos canais, da mais recente para a mais antiga.</p>
-      <div class="cartao"><p class="estado">Tela em construção.</p></div>
+      <div class="cartao">
+        <form class="filtros" id="historico-filtros">
+          <label class="campo campo-linha">
+            <span class="campo-rotulo">Canal</span>
+            <select id="historico-canal">
+              <option value="">Todos</option>
+              <option value="discord">Discord</option>
+              <option value="email">E-mail</option>
+            </select>
+          </label>
+          <label class="campo campo-linha">
+            <span class="campo-rotulo">Status</span>
+            <select id="historico-status">
+              <option value="">Todos</option>
+              <option value="entregue">Entregue</option>
+              <option value="falhou">Falhou</option>
+            </select>
+          </label>
+          <label class="alternar">
+            <input type="checkbox" id="historico-auto" checked>
+            <span>Atualizar a cada 5 s</span>
+          </label>
+          <span class="filtros-espaco"></span>
+          <span class="atualizado" id="historico-atualizado" aria-live="polite"></span>
+          <button type="button" class="botao botao-discreto" id="historico-atualizar">Atualizar</button>
+        </form>
+        <div class="tabela-rolagem">
+          <table class="tabela" id="historico-tabela">
+            <thead>
+              <tr>
+                <th scope="col">Quando</th>
+                <th scope="col">Canal</th>
+                <th scope="col">Destino</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="numero">Latência</th>
+                <th scope="col">Erro</th>
+              </tr>
+            </thead>
+            <tbody id="historico-linhas"></tbody>
+          </table>
+        </div>
+        <p class="estado" id="historico-estado" hidden></p>
+      </div>
     </section>
 
     <section class="tela" id="tela-estatisticas" role="tabpanel" aria-labelledby="aba-estatisticas" hidden>

@@ -96,6 +96,23 @@ const Painel = (() => {
     return [];
   }
 
+  // --- chamadas administrativas ---
+
+  /* GET em uma rota de administrador com o token da sessão. Devolve o JSON
+   * ou lança um Error com `status` (0 quando a API não respondeu). */
+  async function apiAdmin(caminho) {
+    let resposta;
+    try {
+      resposta = await fetch(caminho, { headers: { "X-Admin-Token": sessao.token() || "" } });
+    } catch {
+      throw Object.assign(new Error("Não foi possível falar com a API."), { status: 0 });
+    }
+    const corpo = await resposta.json().catch(() => null);
+    if (resposta.ok) return corpo;
+    const motivo = mensagensDeErro(corpo).join(" ") || `A API respondeu HTTP ${resposta.status}.`;
+    throw Object.assign(new Error(motivo), { status: resposta.status });
+  }
+
   // --- rodapé ---
 
   async function carregarVersao() {
@@ -122,5 +139,5 @@ const Painel = (() => {
 
   document.addEventListener("DOMContentLoaded", iniciar);
 
-  return { registrarTela, abrirTela, sessao, mensagensDeErro };
+  return { registrarTela, abrirTela, sessao, mensagensDeErro, apiAdmin };
 })();
