@@ -3,15 +3,16 @@
 Roteiro para conferir o painel em produção (Render) antes e durante a apresentação. Cobre os quatro
 fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o resultado observado.
 
-> **Credenciais:** a URL do webhook do Discord, a senha do administrador, a `SECRET_KEY` e as chaves de
-> `HUB_API_KEYS` não podem aparecer em commit, print ou slide. No painel, os campos de senha, chave e
+> **Credenciais:** a URL do webhook do Discord, a senha do administrador, a `SECRET_KEY` e as API Keys
+> (`hub_live_...`) não podem aparecer em commit, print ou slide. No painel, os campos de senha, chave e
 > webhook ficam ocultos; não abra o `/docs` nem o painel do Render na tela projetada.
 
 ## 0. Preparação
 
-- [ ] No Render, as variáveis estão definidas: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SECRET_KEY`,
-      `HUB_API_KEYS` e `DISCORD_WEBHOOK_URL` (ver `docs/API.md`). Com a `SECRET_KEY` fixa, a sessão
-      sobrevive ao redeploy.
+- [ ] No Render, as variáveis estão definidas: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SECRET_KEY` e
+      `DISCORD_WEBHOOK_URL` (ver `docs/API.md`). Com a `SECRET_KEY` fixa, a sessão sobrevive ao redeploy.
+- [ ] Depois do último deploy, cadastrar a aplicação e gerar uma API Key na aba **API Keys** do painel:
+      aplicações e chaves ficam em memória e somem a cada deploy.
 - [ ] O último deploy terminou e `https://<app>.onrender.com/health` responde `{"status": "ok"}`.
 - [ ] `https://<app>.onrender.com/versao` mostra o commit esperado, o mesmo do último merge na `main`.
 - [ ] **O histórico fica em memória e começa vazio a cada deploy ou reinício.** Faça os envios de teste
@@ -24,8 +25,8 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
 | 1.1 | Abrir `https://<app>.onrender.com/painel` | Redireciona para `/painel/` e mostra só "Entrar no painel"; o rodapé mostra `Versão 0.1.0 · <commit>` | [ ] |
-| 1.2 | Entrar com um token errado | "Token inválido. Confira o valor informado."; continua no login | [ ] |
-| 1.3 | Entrar com o `ADMIN_TOKEN` correto | Abre a aba **Enviar**, com as abas e o botão **Sair** no topo | [ ] |
+| 1.2 | Entrar com a senha errada | "Credenciais inválidas."; continua no login | [ ] |
+| 1.3 | Entrar com `ADMIN_EMAIL` e `ADMIN_PASSWORD` | Abre o painel, com o e-mail do administrador e o botão **Sair** no topo | [ ] |
 | 1.4 | Recarregar a página | Continua logado na mesma aba | [ ] |
 
 ## 2. Envio
@@ -33,7 +34,7 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
 | 2.1 | Canal **Discord**, mensagem de teste, chave de API **errada** | Cartão vermelho "Chave de API recusada" | [ ] |
-| 2.2 | Mesma coisa com uma chave de `HUB_API_KEYS` | Cartão verde **"Notificação aceita"** com o `id` | [ ] |
+| 2.2 | Mesma coisa com uma API Key ativa, gerada no painel | Cartão verde **"Notificação aceita"** com o `id` | [ ] |
 | 2.3 | Olhar o canal do Discord | A mensagem chega, enviada por "Hub Notificacoes" | [ ] |
 | 2.4 | Canal **E-mail**, destino `teste@exemplo.com` | "Notificação aceita". Com `SMTP_HOST` no Render, a mensagem chega na caixa de entrada; sem ele, **dizer na apresentação que o e-mail é simulado** | [ ] |
 | 2.5 | Canal **E-mail** sem destino | Cartão vermelho "Dados incompletos ou inválidos" com o campo que falta | [ ] |

@@ -14,14 +14,14 @@ from src.api.main import criar_app
 from src.application.mascaramento import mascarar_destino
 from src.domain.entidades import Tentativa
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
-from tests.conftest import cabecalho_sessao
+from tests.conftest import autenticador_com_chaves, cabecalho_sessao
 
 WEBHOOK = "https://discord.com/api/webhooks/123456/token-secreto-a1b2"
 
 
 @pytest.fixture(autouse=True)
-def _ambiente(monkeypatch, admin_configurado):
-    monkeypatch.setenv("HUB_API_KEYS", "chave-dev")
+def _ambiente(admin_configurado):
+    """Primeiro administrador para o login; a chave do envio vem de autenticador_com_chaves."""
 
 
 @pytest.fixture
@@ -103,7 +103,7 @@ class TestEstatisticas:
 
 class TestRepositorioCompartilhado:
     def test_envio_aparece_no_historico_e_nas_estatisticas(self):
-        app = criar_app()
+        app = criar_app(autenticador=autenticador_com_chaves("chave-dev"))
         payload = {"canal": "email", "destino": "ana@exemplo.com", "conteudo": "Olá", "tipo": "alerta"}
 
         resposta = asyncio.run(_chamar(app, "POST", "/notificacoes", json=payload, headers={"X-API-Key": "chave-dev"}))

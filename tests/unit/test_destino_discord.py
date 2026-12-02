@@ -15,7 +15,7 @@ from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import DestinoInvalidoErro, PayloadIncompletoErro
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
-from tests.conftest import cabecalho_sessao
+from tests.conftest import autenticador_com_chaves, cabecalho_sessao
 
 WEBHOOK = "https://discord.com/api/webhooks/123456/token-secreto-a1b2"
 CHAVE = "chave-dev"
@@ -81,7 +81,6 @@ class TestDestinoPadrao:
         caso_uso = EnviarNotificacao(
             repositorio=RepositorioTentativasEmMemoria(),
             adaptadores={"discord": DiscordAdapter(webhook_padrao=WEBHOOK)},
-            chaves_validas={CHAVE},
         )
         entrada = EntradaNotificacao(api_key=CHAVE, canal="discord", destino="", conteudo="Olá", tipo="alerta")
 
@@ -90,7 +89,6 @@ class TestDestinoPadrao:
 
 @pytest.fixture
 def ambiente(monkeypatch, admin_configurado):
-    monkeypatch.setenv("HUB_API_KEYS", CHAVE)
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
     return monkeypatch
 
@@ -114,7 +112,7 @@ class TestEnvioPelaApi:
 
     def test_sem_destino_usa_discord_webhook_url(self, ambiente):
         ambiente.setenv("DISCORD_WEBHOOK_URL", WEBHOOK)
-        app = criar_app()
+        app = criar_app(autenticador=autenticador_com_chaves(CHAVE))
 
         resposta = _enviar(app, self.CORPO)
 
@@ -123,7 +121,7 @@ class TestEnvioPelaApi:
         assert entrega["destino_mascarado"] == "discord.com/…/a1b2"
 
     def test_sem_destino_e_sem_variavel_retorna_422(self, ambiente):
-        resposta = _enviar(criar_app(), self.CORPO)
+        resposta = _enviar(criar_app(autenticador=autenticador_com_chaves(CHAVE)), self.CORPO)
 
         assert resposta.status_code == 422
         assert "destino" in resposta.json()["detail"]
@@ -133,7 +131,7 @@ class TestEnvioPelaApi:
         ["http://localhost:8000/api/webhooks/1/abc", "https://127.0.0.1/api/webhooks/1/abc", "https://evil.com/x"],
     )
     def test_destino_fora_do_discord_retorna_422_sem_agendar_envio(self, ambiente, destino):
-        app = criar_app()
+        app = criar_app(autenticador=autenticador_com_chaves(CHAVE))
 
         resposta = _enviar(app, {**self.CORPO, "destino": destino})
 
@@ -144,10 +142,10 @@ class TestEnvioPelaApi:
     def test_variavel_com_host_invalido_tambem_e_recusada(self, ambiente):
         ambiente.setenv("DISCORD_WEBHOOK_URL", "http://localhost:9000/api/webhooks/1/abc")
 
-        assert _enviar(criar_app(), self.CORPO).status_code == 422
+        assert _enviar(criar_app(autenticador=autenticador_com_chaves(CHAVE)), self.CORPO).status_code == 422
 
     def test_email_continua_exigindo_destino(self, ambiente):
         ambiente.setenv("DISCORD_WEBHOOK_URL", WEBHOOK)
-        resposta = _enviar(criar_app(), {"canal": "email", "conteudo": "Olá", "tipo": "alerta"})
+        resposta = _enviar(criar_app(autenticador=autenticador_com_chaves(CHAVE)), {"canal": "email", "conteudo": "Olá", "tipo": "alerta"})
 
         assert resposta.status_code == 422

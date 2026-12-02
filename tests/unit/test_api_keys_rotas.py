@@ -170,3 +170,41 @@ class TestRevogar:
         _chamar(app, "POST", f"/api-keys/{gerada['id']}/revogar", sessao)
 
         assert _chamar(app, "GET", f"/aplicacoes/{loja.id}", sessao).json()["chaves_ativas"] == 1
+
+
+class TestChaveGeradaAutenticaOEnvio:
+    """#73 com #72: a chave gerada no painel autentica o POST /notificacoes (mesmos repositórios)."""
+
+    CORPO = {"canal": "email", "destino": "ana@exemplo.com", "conteudo": "Olá", "tipo": "alerta"}
+
+    def _enviar(self, app, chave, corpo=None):
+        return _chamar(app, "POST", "/notificacoes", {"X-API-Key": chave}, json=corpo or self.CORPO)
+
+    def test_rf01_chave_gerada_no_painel_envia_e_registra_o_uso(self, app, sessao):
+        gerada = _gerar(app, sessao, _aplicacao(app).id).json()
+
+        assert self._enviar(app, gerada["chave"]).status_code == 202
+        listada = _chamar(app, "GET", "/api-keys", sessao).json()[0]
+        assert listada["ultimo_uso"] is not None
+
+    def test_rn06_chave_revogada_no_painel_para_de_enviar_sem_ecoar_a_chave(self, app, sessao):
+        gerada = _gerar(app, sessao, _aplicacao(app).id).json()
+        _chamar(app, "POST", f"/api-keys/{gerada['id']}/revogar", sessao)
+
+        resposta = self._enviar(app, gerada["chave"])
+
+        assert resposta.status_code == 401
+        assert gerada["chave"] not in resposta.text
+
+    def test_rf10_desativar_a_aplicacao_no_painel_bloqueia_a_chave(self, app, sessao):
+        loja = _aplicacao(app)
+        gerada = _gerar(app, sessao, loja.id).json()
+        _chamar(app, "POST", f"/aplicacoes/{loja.id}/desativar", sessao)
+
+        assert self._enviar(app, gerada["chave"]).status_code == 401
+
+    def test_rn02_canal_fora_da_politica_da_chave_responde_403(self, app, sessao):
+        gerada = _chamar(app, "POST", "/api-keys", sessao,
+                         json={"aplicacao_id": _aplicacao(app).id, "canais": ["discord"]}).json()
+
+        assert self._enviar(app, gerada["chave"]).status_code == 403

@@ -9,12 +9,11 @@ Classes Grandes e Métodos Longos.
 from __future__ import annotations
 
 import time
-from typing import Dict, Set
+from typing import Dict
 
 from src.application.dto import EntradaNotificacao, ResultadoEnvio, SaidaNotificacao
 from src.domain.entidades import Notificacao, StatusNotificacao, Tentativa, StatusTentativa
 from src.domain.excecoes import (
-    ChaveInvalidaErro,
     PayloadIncompletoErro,
     CanalNaoPermitidoErro,
     CanalNaoSuportadoErro,
@@ -32,11 +31,9 @@ class EnviarNotificacao:
         *,
         repositorio: RepositorioTentativas,
         adaptadores: Dict[str, CanalAdapter],
-        chaves_validas: Set[str],
     ) -> None:
         self._repositorio = repositorio
         self._adaptadores = adaptadores
-        self._chaves_validas = chaves_validas
 
     def executar(self, entrada: EntradaNotificacao) -> SaidaNotificacao:
         """Executa o fluxo completo (aceite e entrega) de forma síncrona."""
@@ -48,9 +45,9 @@ class EnviarNotificacao:
         """Valida a requisição e cria a notificação, sem chamar o provedor.
 
         Rápido e sem rede: a API responde 202 logo depois (RNF01). Erros de
-        chave, payload ou canal sobem aqui, antes do aceite (RF02, RF03).
+        payload ou canal sobem aqui, antes do aceite (RF02, RF03). A API Key já
+        foi conferida pelo AutenticadorDeChaves (#73).
         """
-        self._validar_autenticacao(entrada.api_key)
         self._validar_payload(entrada)
         canal = self._resolver_canal(entrada.canal)
         conteudo = self._resolver_conteudo(entrada.conteudo)
@@ -69,10 +66,6 @@ class EnviarNotificacao:
         return self._registrar_tentativa(notificacao, resultado)
 
     # --- etapas privadas, cada uma com uma única responsabilidade ---
-
-    def _validar_autenticacao(self, api_key: str) -> None:
-        if api_key not in self._chaves_validas:
-            raise ChaveInvalidaErro(f"API Key inválida ou inativa: {api_key!r}")
 
     def _validar_payload(self, entrada: EntradaNotificacao) -> None:
         if not entrada.conteudo or not entrada.conteudo.strip():

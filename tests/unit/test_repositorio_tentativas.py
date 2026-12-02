@@ -16,7 +16,7 @@ from src.domain.entidades import StatusTentativa, Tentativa
 from src.infrastructure.banco import URL_PADRAO, criar_engine, normalizar_url
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
-from tests.conftest import cabecalho_sessao
+from tests.conftest import autenticador_com_chaves, cabecalho_sessao
 
 
 @pytest.fixture(params=["memoria", "sqlite", pytest.param("postgres", marks=pytest.mark.postgres)])
@@ -80,10 +80,10 @@ class TestPersistencia:
         self, url_sqlite_arquivo, monkeypatch, admin_configurado
     ):
         monkeypatch.setenv("DATABASE_URL", url_sqlite_arquivo)
-        monkeypatch.setenv("HUB_API_KEYS", "chave")
         corpo = {"canal": "email", "destino": "ana@exemplo.com", "conteudo": "Olá", "tipo": "alerta"}
 
-        resposta = asyncio.run(_chamar(criar_app(), "POST", "/notificacoes", json=corpo, headers={"X-API-Key": "chave"}))
+        app = criar_app(autenticador=autenticador_com_chaves("chave"))
+        resposta = asyncio.run(_chamar(app, "POST", "/notificacoes", json=corpo, headers={"X-API-Key": "chave"}))
         assert resposta.status_code == 202
 
         segunda_subida = criar_app()

@@ -11,7 +11,6 @@ import pytest
 from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import (
-    ChaveInvalidaErro,
     PayloadIncompletoErro,
     CanalNaoSuportadoErro,
 )
@@ -22,7 +21,7 @@ from tests.conftest import AdapterFalso
 class _Cenario:
     """Monta um caso de uso com adaptadores controlados pelo teste."""
 
-    def __init__(self, *, adaptador_sucesso=None, adaptador_falha=None, chaves=None):
+    def __init__(self, *, adaptador_sucesso=None, adaptador_falha=None):
         repositorio = RepositorioTentativasEmMemoria()
         adaptadores = {}
         if adaptador_sucesso is not None:
@@ -32,7 +31,6 @@ class _Cenario:
         self.caso_uso = EnviarNotificacao(
             repositorio=repositorio,
             adaptadores=adaptadores,
-            chaves_validas=chaves or {"chave-valida"},
         )
         self.repositorio = repositorio
 
@@ -162,23 +160,6 @@ class TestAceiteEEntregaSeparados:
         assert adapter_falso_sucesso.enviou is True
         assert tentativa.status.value == "entregue"
         assert cenario.repositorio.listar() == [tentativa]
-
-
-class TestAutenticacao:
-    def test_chave_invalida_levanta_erro(self, adapter_falso_sucesso):
-        cenario = _Cenario(
-            adaptador_sucesso=adapter_falso_sucesso,
-            chaves={"outra-chave"},
-        )
-        entrada = EntradaNotificacao(
-            api_key="chave-invalida",
-            canal="discord",
-            destino="destino-exemplo",
-            conteudo="Olá",
-            tipo="alerta",
-        )
-        with pytest.raises(ChaveInvalidaErro):
-            cenario.caso_uso.executar(entrada)
 
 
 class TestPayload:

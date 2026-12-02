@@ -14,8 +14,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from pydantic import BaseModel
 
 from src.api.autenticacao import exigir_api_key
+from src.application.autenticador import LimiteExcedidoErro
 from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import (
+    CanalNaoPermitidoErro,
     CanalNaoSuportadoErro,
     ChaveInvalidaErro,
     HubNotificacoesErro,
@@ -27,6 +29,8 @@ router = APIRouter(tags=["notificações"])
 # Erros de domínio que viram resposta HTTP; subclasses (ex.: DestinoInvalidoErro) herdam o status.
 STATUS_POR_ERRO: Dict[Type[HubNotificacoesErro], int] = {
     ChaveInvalidaErro: status.HTTP_401_UNAUTHORIZED,
+    CanalNaoPermitidoErro: status.HTTP_403_FORBIDDEN,  # RN02, decisão D2
+    LimiteExcedidoErro: status.HTTP_429_TOO_MANY_REQUESTS,
     PayloadIncompletoErro: 422,  # a constante mudou de nome entre versões do Starlette
     CanalNaoSuportadoErro: status.HTTP_400_BAD_REQUEST,
 }
@@ -60,7 +64,12 @@ RESPOSTAS_ERRO: Dict[int | str, Dict[str, Any]] = {
     status.HTTP_400_BAD_REQUEST: {"model": ErroResponse, "description": "Canal não suportado"},
     status.HTTP_401_UNAUTHORIZED: {
         "model": ErroResponse,
-        "description": "Header X-API-Key ausente ou chave inválida",
+        "description": "Header X-API-Key ausente ou chave inexistente, revogada, expirada ou de aplicação inativa",
+    },
+    status.HTTP_403_FORBIDDEN: {"model": ErroResponse, "description": "A chave não permite este canal (RN02)"},
+    status.HTTP_429_TOO_MANY_REQUESTS: {
+        "model": ErroResponse,
+        "description": "Limite de requisições por minuto da chave excedido; ver o header Retry-After",
     },
     422: {
         "description": "Payload incompleto ou inválido: corpo malformado (lista de erros do FastAPI) "
@@ -84,6 +93,22 @@ def status_do_erro(erro: Exception) -> Optional[int]:
     return next((codigo for tipo, codigo in STATUS_POR_ERRO.items() if isinstance(erro, tipo)), None)
 
 
+def erro_http(erro: HubNotificacoesErro) -> HTTPException:
+    """HTTPException do erro de domínio; o 429 leva o header Retry-After."""
+    cabecalhos = {"Retry-After": str(erro.retry_after)} if isinstance(erro, LimiteExcedidoErro) else None
+    return HTTPException(status_do_erro(erro), detail=str(erro), headers=cabecalhos)
+
+
+def _autenticar_e_aceitar(estado, api_key: str, corpo: NotificacaoRequest):
+    """Confere a chave (401/403/429) e pede o aceite ao caso de uso."""
+    chave = estado.autenticador.autenticar(api_key, corpo.canal)
+    entrada = EntradaNotificacao(  # a notificação guarda só o prefixo da chave (RNF03)
+        api_key=chave.prefixo, canal=corpo.canal, destino=corpo.destino or "",
+        conteudo=corpo.conteudo, tipo=corpo.tipo,
+    )
+    return estado.caso_uso.aceitar(entrada)
+
+
 @router.post(
     "/notificacoes",
     response_model=NotificacaoResponse,
@@ -98,13 +123,10 @@ async def enviar_notificacao(
     api_key: str = Depends(exigir_api_key),
 ) -> NotificacaoResponse:
     caso_uso = request.app.state.caso_uso
-    entrada = EntradaNotificacao(
-        api_key=api_key, canal=corpo.canal, destino=corpo.destino or "", conteudo=corpo.conteudo, tipo=corpo.tipo
-    )
     try:
-        notificacao = caso_uso.aceitar(entrada)
+        notificacao = _autenticar_e_aceitar(request.app.state, api_key, corpo)
     except tuple(STATUS_POR_ERRO) as exc:
-        raise HTTPException(status_do_erro(exc), detail=str(exc)) from exc
+        raise erro_http(exc) from exc
 
     # A entrega (chamada ao provedor) roda depois que o 202 sai (RNF01).
     tarefas.add_task(caso_uso.entregar, notificacao)

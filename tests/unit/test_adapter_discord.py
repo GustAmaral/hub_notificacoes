@@ -120,7 +120,6 @@ class TestFalhaRegistradaNoHistorico:
         caso_uso = EnviarNotificacao(
             repositorio=repositorio,
             adaptadores={"discord": adapter},
-            chaves_validas={"chave"},
         )
         entrada = EntradaNotificacao(api_key="chave", canal="discord", destino=WEBHOOK, conteudo="Olá", tipo="alerta")
 

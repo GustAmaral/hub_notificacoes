@@ -16,11 +16,11 @@ def _respostas_do_envio():
 
 
 def test_rf01_post_notificacoes_documenta_todas_as_respostas():
-    assert {"202", "400", "401", "422"} <= set(_respostas_do_envio())
+    assert {"202", "400", "401", "403", "422", "429"} <= set(_respostas_do_envio())
 
 
 def test_rnf06_respostas_de_erro_tem_descricao_e_schema():
-    for codigo in ("400", "401", "422"):
+    for codigo in ("400", "401", "403", "422", "429"):
         resposta = _respostas_do_envio()[codigo]
         assert resposta["description"]
         assert resposta["content"]["application/json"]["schema"]
