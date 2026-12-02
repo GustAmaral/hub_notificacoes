@@ -34,7 +34,7 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
 | 2.1 | Canal **Discord**, mensagem de teste, chave de API **errada** | Cartão vermelho "Chave de API recusada" | [ ] |
 | 2.2 | Mesma coisa com uma chave de `HUB_API_KEYS` | Cartão verde **"Notificação aceita"** com o `id` | [ ] |
 | 2.3 | Olhar o canal do Discord | A mensagem chega, enviada por "Hub Notificacoes" | [ ] |
-| 2.4 | Canal **E-mail**, destino `teste@exemplo.com` | "Notificação aceita". Enquanto a B8 não estiver no ar, **dizer na apresentação que o e-mail é simulado** | [ ] |
+| 2.4 | Canal **E-mail**, destino `teste@exemplo.com` | "Notificação aceita". Com `SMTP_HOST` no Render, a mensagem chega na caixa de entrada; sem ele, **dizer na apresentação que o e-mail é simulado** | [ ] |
 | 2.5 | Canal **E-mail** sem destino | Cartão vermelho "Dados incompletos ou inválidos" com o campo que falta | [ ] |
 
 ## 3. Histórico

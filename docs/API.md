@@ -3,9 +3,9 @@
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
-> **Estado atual (tarefas A1 a A6):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
+> **Estado atual (tarefas A1 a A6 e B8):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
 > autentica pelo header `X-API-Key` (A2), entrega em segundo plano depois do `202` (A3), chama o Discord de
-> verdade (A5) e só aceita webhooks do Discord, com destino padrão opcional (A6). `/historico` e
+> verdade (A5) e só aceita webhooks do Discord, com destino padrão opcional (A6); o e-mail sai por SMTP quando `SMTP_HOST` existe (B8). `/historico` e
 > `/estatisticas` leem as tentativas reais gravadas pelo envio (A4). O histórico fica em memória: some
 > quando o servidor reinicia (a cada deploy no Render).
 
