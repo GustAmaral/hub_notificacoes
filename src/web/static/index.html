@@ -4,14 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hub Unificado — Painel</title>
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <h1>Hub Unificado</h1>
-  <p>Painel em construção. Versão em execução: <span id="versao">carregando…</span></p>
-  <script>
-    fetch("/versao").then(r => r.json()).then(v => {
-      document.getElementById("versao").textContent = v.versao + " (" + v.commit.slice(0, 7) + ")";
-    });
-  </script>
+  <header class="topo">
+    <div class="topo-conteudo">
+      <div class="marca">
+        <span class="marca-icone" aria-hidden="true">◆</span>
+        <span class="marca-nome">Hub Unificado</span>
+        <span class="marca-sub">Painel de notificações</span>
+      </div>
+      <nav class="abas" role="tablist" aria-label="Seções do painel">
+        <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
+        <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
+        <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="tela" id="tela-enviar" role="tabpanel" aria-labelledby="aba-enviar" hidden>
+      <h1>Enviar notificação</h1>
+      <p class="tela-descricao">Dispara uma notificação pelo Hub para o Discord ou para um e-mail.</p>
+      <div class="cartao"><p class="estado">Tela em construção.</p></div>
+    </section>
+
+    <section class="tela" id="tela-historico" role="tabpanel" aria-labelledby="aba-historico" hidden>
+      <h1>Histórico de entregas</h1>
+      <p class="tela-descricao">Cada tentativa de entrega aos canais, da mais recente para a mais antiga.</p>
+      <div class="cartao"><p class="estado">Tela em construção.</p></div>
+    </section>
+
+    <section class="tela" id="tela-estatisticas" role="tabpanel" aria-labelledby="aba-estatisticas" hidden>
+      <h1>Estatísticas</h1>
+      <p class="tela-descricao">Volume, taxa de sucesso e latência das entregas.</p>
+      <div class="cartao"><p class="estado">Tela em construção.</p></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape-conteudo">
+      <span>Hub Unificado de Webhooks e Notificações</span>
+      <span class="rodape-versao">Versão <span id="versao">carregando…</span></span>
+    </div>
+  </footer>
 </body>
 </html>
