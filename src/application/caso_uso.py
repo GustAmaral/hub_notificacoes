@@ -19,7 +19,7 @@ from src.domain.excecoes import (
     CanalNaoPermitidoErro,
     CanalNaoSuportadoErro,
 )
-from src.domain.value_objects import Canal, Conteudo
+from src.domain.value_objects import Canal, Conteudo, Rota
 from src.adapters.base import CanalAdapter
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 
@@ -48,8 +48,7 @@ class EnviarNotificacao:
 
         notificacao = Notificacao.nova(
             api_key=entrada.api_key,
-            canal=canal.valor,
-            destino=entrada.destino,
+            rota=Rota(canal=canal.valor, destino=entrada.destino),
             conteudo=conteudo.texto,
             tipo=entrada.tipo,
         )

@@ -51,6 +51,18 @@ class Canal:
 
 
 @dataclass(frozen=True)
+class Rota:
+    """Para onde a notificação vai: o canal e o destino dentro dele (RF03).
+
+    Canal e destino sempre andam juntos; agrupá-los evita listas longas de
+    parâmetros (Introduce Parameter Object).
+    """
+
+    canal: str
+    destino: str
+
+
+@dataclass(frozen=True)
 class APIKey:
     """Chave de API usada para autenticar a aplicação cliente."""
 

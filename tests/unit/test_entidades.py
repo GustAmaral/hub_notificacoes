@@ -11,14 +11,14 @@ from src.domain.entidades import (
     StatusNotificacao,
     StatusTentativa,
 )
+from src.domain.value_objects import Rota
 
 
 class TestNotificacao:
     def test_notificacao_nova_tem_status_recebida(self):
         notificacao = Notificacao.nova(
             api_key="chave-1",
-            canal="discord",
-            destino="https://discord.com/webhooks/1",
+            rota=Rota(canal="discord", destino="https://discord.com/webhooks/1"),
             conteudo="Olá",
             tipo="alerta",
         )
@@ -26,12 +26,17 @@ class TestNotificacao:
         assert notificacao.id is not None
         assert notificacao.api_key == "chave-1"
         assert notificacao.canal == "discord"
+        assert notificacao.destino == "https://discord.com/webhooks/1"
+
+    def test_notificacao_devolve_a_rota_de_entrega(self):
+        rota = Rota(canal="email", destino="usuario@exemplo.com")
+        notificacao = Notificacao.nova(api_key="chave-1", rota=rota, conteudo="Olá", tipo="alerta")
+        assert notificacao.rota == rota
 
     def test_notificacao_e_imutavel(self):
         notificacao = Notificacao.nova(
             api_key="chave-1",
-            canal="discord",
-            destino="destino",
+            rota=Rota(canal="discord", destino="destino"),
             conteudo="conteudo",
             tipo="tipo",
         )
