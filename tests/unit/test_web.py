@@ -75,3 +75,13 @@ def test_tela_historico_tem_filtros_tabela_e_atualizacao_automatica():
     js = _run(_get("/painel/historico.js")).text
     assert "/historico?" in js and "5000" in js
     assert ".badge-entregue" in _run(_get("/painel/app.css")).text
+
+
+def test_tela_estatisticas_tem_cartoes_e_barras_por_canal():
+    html = _run(_get("/painel/")).text
+    for elemento in ("kpi-total", "kpi-taxa", "kpi-latencia-media", "kpi-latencia-maxima", "estatisticas-barras"):
+        assert f'id="{elemento}"' in html
+
+    js = _run(_get("/painel/estatisticas.js")).text
+    assert '"/estatisticas"' in js and "total_por_canal" in js
+    assert ".barra-preenchida" in _run(_get("/painel/app.css")).text

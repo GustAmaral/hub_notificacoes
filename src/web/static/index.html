@@ -9,6 +9,7 @@
   <script src="login.js" defer></script>
   <script src="enviar.js" defer></script>
   <script src="historico.js" defer></script>
+  <script src="estatisticas.js" defer></script>
 </head>
 <body>
   <header class="topo">
@@ -137,7 +138,35 @@
     <section class="tela" id="tela-estatisticas" role="tabpanel" aria-labelledby="aba-estatisticas" hidden>
       <h1>Estatísticas</h1>
       <p class="tela-descricao">Volume, taxa de sucesso e latência das entregas.</p>
-      <div class="cartao"><p class="estado">Tela em construção.</p></div>
+      <div class="barra-acoes">
+        <span class="atualizado" id="estatisticas-atualizado" aria-live="polite"></span>
+        <button type="button" class="botao botao-discreto" id="estatisticas-atualizar">Atualizar</button>
+      </div>
+      <div class="kpis" id="estatisticas-kpis">
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Total de envios</span>
+          <span class="kpi-valor" id="kpi-total">—</span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Taxa de sucesso</span>
+          <span class="kpi-valor" id="kpi-taxa">—</span>
+          <span class="medidor" aria-hidden="true"><span class="medidor-preenchido" id="kpi-taxa-medidor"></span></span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Latência média</span>
+          <span class="kpi-valor" id="kpi-latencia-media">—</span>
+        </div>
+        <div class="cartao kpi">
+          <span class="kpi-rotulo">Latência máxima</span>
+          <span class="kpi-valor" id="kpi-latencia-maxima">—</span>
+        </div>
+      </div>
+      <div class="cartao">
+        <h2>Envios por canal</h2>
+        <p class="kpi-nota" id="estatisticas-canal-mais-usado"></p>
+        <ul class="barras" id="estatisticas-barras"></ul>
+        <p class="estado" id="estatisticas-estado" hidden></p>
+      </div>
     </section>
   </main>
 

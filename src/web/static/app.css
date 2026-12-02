@@ -245,6 +245,30 @@ textarea { resize: vertical; min-height: 6rem; }
 .badge-falhou { background: var(--erro-suave); color: var(--erro); }
 .badge-canal { background: var(--destaque-suave); color: var(--texto); font-weight: 600; }
 
+/* --- tela Estatísticas --- */
+
+.barra-acoes { display: flex; justify-content: flex-end; align-items: center; gap: 1rem; margin: -0.5rem 0 1rem; }
+.barra-acoes .atualizado { padding: 0; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.kpi { display: flex; flex-direction: column; gap: 0.35rem; }
+.kpi-rotulo { color: var(--texto-suave); font-size: 0.85rem; font-weight: 600; }
+.kpi-valor { font-size: 1.9rem; font-weight: 650; line-height: 1.15; }
+.kpi-nota { color: var(--texto-suave); font-size: 0.85rem; margin: -0.4rem 0 1rem; }
+
+/* Medidor: preenchimento na cor de estado, trilho num tom claro da mesma cor. */
+.medidor { display: block; height: 8px; border-radius: 999px; background: var(--sucesso-suave); overflow: hidden; margin-top: 0.25rem; }
+.medidor-preenchido { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--sucesso); transition: width 0.4s ease; }
+
+/* Barras por canal: uma linha por canal (nome, barra, valor), do maior para o menor, numa só cor. */
+.barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.barra-linha { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 0.75rem; }
+.barra-nome { font-weight: 600; }
+.barra-trilho { height: 14px; border-radius: 4px; background: var(--destaque-suave); }
+.barra-preenchida { height: 100%; border-radius: 4px; background: var(--destaque); min-width: 2px; transition: width 0.4s ease; }
+.barra-valor { text-align: right; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.barra-valor strong { color: var(--texto); }
+
 /* --- login --- */
 
 .tela-login { display: flex; justify-content: center; padding-top: 2rem; }
@@ -275,6 +299,7 @@ textarea { resize: vertical; min-height: 6rem; }
 
 @media (max-width: 860px) {
   .envio { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
@@ -282,4 +307,6 @@ textarea { resize: vertical; min-height: 6rem; }
   .aba { padding: 0.75rem 0.6rem; }
   .topo-acoes { width: 100%; justify-content: space-between; }
   .grade-2 { grid-template-columns: 1fr; }
+  .barra-linha { grid-template-columns: 1fr auto; }
+  .barra-trilho { grid-column: 1 / -1; grid-row: 2; }
 }
