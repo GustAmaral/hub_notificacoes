@@ -3,9 +3,10 @@
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
-> **Estado atual (tarefas A1 e A2):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
+> **Estado atual (tarefas A1 a A3):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
 > `/estatisticas` já respeitam o contrato e a autenticação, mas devolvem **dados fixos de exemplo**
-> até a tarefa A4. `POST /notificacoes` já autentica pelo header `X-API-Key` (A2).
+> até a tarefa A4. `POST /notificacoes` já autentica pelo header `X-API-Key` (A2) e entrega em segundo
+> plano depois do `202` (A3).
 
 ## Variáveis de ambiente
 
@@ -55,6 +56,10 @@ Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": 
 `202` `{"status": "aceito", "mensagem": "...", "notificacao_id": "<uuid>"}`;
 `400` canal não suportado; `401` header ausente ou chave inválida (verificado antes do corpo);
 `422` payload incompleto.
+
+O `202` só confirma o aceite (chave, payload e canal válidos). A chamada ao provedor roda depois da
+resposta, em segundo plano (A3), e o resultado (`entregue` ou `falhou`) aparece em `/historico`.
+Uma falha do provedor não muda o `202`.
 
 ### `/painel/`
 Painel web estático (`src/web/static`), de responsabilidade do front-end.

@@ -68,8 +68,11 @@ mantê-las em faixas saudáveis:
    As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
    (`src/api/autenticacao.py`) e injetadas no caso de uso, que aplica a regra RN01. O cliente envia a
    chave no header `X-API-Key`.
-4. **Envio síncrono no MVP.** O endpoint responde 202 e o registro de tentativa é feito no mesmo
-   fluxo. A fila persistente (RNF02) e o reenvio automático (UC06) ficam para a próxima fase.
+4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida e cria a
+   notificação sem rede, e `entregar` chama o provedor e registra a tentativa. O endpoint responde 202
+   logo depois de `aceitar` e agenda `entregar` em `BackgroundTasks`. As tarefas rodam no mesmo
+   processo: se o servidor cair antes da entrega, ela se perde. A fila persistente (RNF02) e o reenvio
+   automático (UC06) ficam para a próxima fase.
 
 ## 5. Detecção automática
 

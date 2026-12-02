@@ -106,6 +106,9 @@ Resposta de sucesso (`202 Accepted`):
 
 Sem o header `X-API-Key`, ou com uma chave que não está em `HUB_API_KEYS`, a resposta é `401 Unauthorized`.
 
+O `202` confirma só o aceite: a entrega ao provedor roda em segundo plano, depois da resposta, e o
+resultado (entregue ou falhou) fica no histórico de tentativas.
+
 ## Estrutura do projeto
 
 ```
