@@ -21,7 +21,10 @@ git switch main && git pull --ff-only
 git fetch origin && git show origin/demo/pipeline-ao-vivo:tools/demo_pipeline.sh > /tmp/demo_pipeline.sh
 ```
 
-4. Deixe abertas a aba **Actions**, a lista de **Issues** (filtro `label:code-smell`) e o painel em
+4. Confira que **não há issue da demo aberta** (`gh issue list --label code-smell`). O pipeline não cria
+   issue com o mesmo título de uma que já está aberta, então sobras de um ensaio fariam o passo 3 parecer
+   não funcionar. O passo 3 se recusa a rodar nesse caso; `bash tools/demo_pipeline.sh limpar` fecha as sobras.
+5. Deixe abertas a aba **Actions**, a lista de **Issues** (filtro `label:code-smell`) e o painel em
    produção (o rodapé mostra o commit no ar).
 
 ## Na hora
@@ -36,7 +39,7 @@ Rode cada passo na raiz do repositório, na `main`, e espere o pipeline terminar
 | 3 | `bash tools/demo_pipeline.sh 3` | Job de smells abre **duas** issues: `Muitos Parâmetros: montar_aviso` e `Método Longo: resumo_do_dia` |
 | 4 | `bash tools/demo_pipeline.sh 4` | Commit com `Closes #N` fecha a issue de parâmetros; nenhuma issue nova |
 | 5 | `bash tools/demo_pipeline.sh 5` | Commit com `Closes #N` fecha a issue do método longo, que cai de 23 para 21 linhas e continua acima do limite de 20; o pipeline abre outra issue com o mesmo título |
-| fim | `bash tools/demo_pipeline.sh limpar` | Remove o código da demo (depois da apresentação) |
+| fim | `bash tools/demo_pipeline.sh limpar` | Remove o código da demo e fecha, pelo commit, a issue que sobrou do passo 5 (depois da apresentação) |
 
 Os passos 4 e 5 acham sozinhos o número da issue pelo título. Se a busca falhar, passe o número:
 `bash tools/demo_pipeline.sh 4 --issue 120`.
@@ -56,6 +59,12 @@ minutos para publicar. Para caber no tempo do seminário:
 - Abra o painel alguns minutos antes: o plano gratuito do Render suspende a app ociosa.
 
 ## Se algo der errado
+
+- **"sem conexão com o GitHub (api.github.com)":** o `gh` não conseguiu falar com o GitHub nem depois de três
+  tentativas. Nada foi commitado; espere alguns segundos e rode o mesmo passo de novo.
+- **"já há issues da demo abertas":** sobras de um ensaio anterior. Rode o `limpar` e recomece pelo passo 3.
+- **Não apague runs nem issues entre os passos 3 e 5:** os passos 4 e 5 procuram as issues abertas no passo 3.
+  Para limpar o histórico, apague só depois do `limpar`.
 
 - **"há mudanças não commitadas":** `git stash` e rode de novo.
 - **O push foi recusado** porque alguém mexeu na `main`: o script já faz `git pull --ff-only` antes de
