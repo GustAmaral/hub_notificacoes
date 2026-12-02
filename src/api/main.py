@@ -15,12 +15,13 @@ from typing import Optional
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from src.api import rotas_admin, rotas_aplicacoes, rotas_auth, rotas_notificacoes, rotas_sistema
+from src.api import rotas_admin, rotas_api_keys, rotas_aplicacoes, rotas_auth, rotas_notificacoes, rotas_sistema
 from src.api.autenticacao import carregar_chaves_api
 from src.api.rotas_notificacoes import NotificacaoRequest, NotificacaoResponse
 from src.application.administradores import garantir_primeiro_administrador
 from src.application.caso_uso import EnviarNotificacao
 from src.application.gerenciador_historico import GerenciadorHistorico
+from src.application.gestao_api_keys import GestaoApiKeys
 from src.application.gestao_aplicacoes import GestaoAplicacoes
 from src.application.login import LimitadorTentativasLogin, ServicoLogin
 from src.application.sessoes import GerenciadorSessoes, carregar_segredo
@@ -80,7 +81,9 @@ def _montar_cadastros(app: FastAPI) -> None:
     app.state.aplicacoes = RepositorioAplicacoesEmMemoria()
     app.state.api_keys = RepositorioApiKeysEmMemoria()
     app.state.gestao_aplicacoes = GestaoAplicacoes(app.state.aplicacoes, app.state.api_keys)
-    app.include_router(rotas_aplicacoes.router)
+    app.state.gestao_api_keys = GestaoApiKeys(app.state.api_keys, app.state.aplicacoes)
+    for rotas in (rotas_aplicacoes, rotas_api_keys):
+        app.include_router(rotas.router)
 
 
 def criar_app(
