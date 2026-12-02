@@ -84,7 +84,7 @@ mantê-las em faixas saudáveis:
    não mudou. A URL vem de `DATABASE_URL` (PostgreSQL no Render; `postgres://` vira
    `postgresql+psycopg://`, com `pool_pre_ping` porque o Render gratuito derruba conexões ociosas); sem
    ela, SQLite local `hub.db`. Um único repositório é compartilhado pelo envio e pelas consultas
-   (`criar_app`). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
+   (`criar_app`). O repositório SQL não altera nem apaga tentativas (RN07, RNF05). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
    tabelas existentes; mudar uma coluna depois exige recriar a tabela (ou adotar Alembic).
 3. **API Keys por variável de ambiente.** A gestão de chaves (RF10–RF12) está fora do escopo desta fase.
    As chaves vêm de `HUB_API_KEYS` (nenhuma fica no código, RNF03), são lidas na montagem da app
