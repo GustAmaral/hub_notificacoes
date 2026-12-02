@@ -45,6 +45,11 @@ mantê-las em faixas saudáveis:
 - **Dublês de teste**: `AdapterFalso` simula sucesso e falha de provedores externos;
   `httpx.MockTransport` simula as respostas do Discord (2xx, 429, 5xx, timeout); um SMTP falso simula
   o servidor de e-mail (login recusado, mensagem recusada, timeout, conexão recusada).
+- **Banco nos testes (#63)**: o `tests/conftest.py` define `DATABASE_URL=sqlite://` antes de qualquer
+  import, e as fixtures `engine_sqlite` (SQLite em memória por teste) e `url_sqlite_arquivo` (arquivo em
+  `tmp_path`, para testes de reinício) isolam cada teste. Se algum teste criar ou alterar o `hub.db` real,
+  a suíte falha. Os testes marcados com `postgres` rodam de verdade só no job "Repositórios no
+  PostgreSQL" do CI (service container `postgres:16`); fora dele, são pulados.
 - **Aceite assíncrono (RNF01)**: o teste chama o app direto pelo protocolo ASGI e prova que o `202` sai
   antes de o provedor ser chamado e em menos de 500 ms.
 - **Painel**: `tests/unit/test_web.py` confere que `/painel` responde com os elementos de cada tela e

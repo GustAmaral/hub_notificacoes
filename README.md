@@ -183,7 +183,7 @@ hub_notificacoes/
 
 O workflow `.github/workflows/ci.yml` roda a cada push:
 
-1. **Testes** em Python 3.10, 3.11 e 3.12.
+1. **Testes** em Python 3.10, 3.11 e 3.12 (SQLite em memória), e os testes de repositório também num PostgreSQL 16 (service container).
 2. **Detecção de code smells** (`tools/detectar_smells.py`): abre uma issue por ocorrência nova (ver [`docs/SMELLS.md`](docs/SMELLS.md)).
 3. **Deploy no Render** a cada push na `main`, depois dos testes.
 
