@@ -54,11 +54,11 @@ class EnviarNotificacao:
         self._validar_payload(entrada)
         canal = self._resolver_canal(entrada.canal)
         conteudo = self._resolver_conteudo(entrada.conteudo)
-        self._resolver_adaptador(entrada.canal)
+        adaptador = self._resolver_adaptador(entrada.canal)
         return Notificacao.nova(
             api_key=entrada.api_key,
             canal=canal.valor,
-            destino=entrada.destino,
+            destino=self._resolver_destino(adaptador, entrada),
             conteudo=conteudo.texto,
             tipo=entrada.tipo,
         )
@@ -86,10 +86,16 @@ class EnviarNotificacao:
             raise ChaveInvalidaErro(f"API Key inválida ou inativa: {api_key!r}")
 
     def _validar_payload(self, entrada: EntradaNotificacao) -> None:
-        if not entrada.destino or not entrada.destino.strip():
-            raise PayloadIncompletoErro("Campo 'destino' é obrigatório")
         if not entrada.conteudo or not entrada.conteudo.strip():
             raise PayloadIncompletoErro("Campo 'conteudo' é obrigatório")
+
+    def _resolver_destino(self, adaptador: CanalAdapter, entrada: EntradaNotificacao) -> str:
+        """Destino informado ou o padrão do canal, validado pelo adaptador (A6)."""
+        destino = (entrada.destino or "").strip() or adaptador.destino_padrao()
+        if not destino:
+            raise PayloadIncompletoErro(f"Campo 'destino' é obrigatório para o canal {entrada.canal!r}")
+        adaptador.validar_destino(destino)
+        return destino
 
     def _resolver_canal(self, nome_canal: str) -> Canal:
         try:

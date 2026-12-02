@@ -234,8 +234,10 @@ class TestChavesPorVariavelDeAmbiente:
         monkeypatch.setenv("HUB_API_KEYS", "chave-do-ambiente,outra")
         app = criar_app()
 
-        assert _run(_post(app, PAYLOAD_VALIDO, api_key="outra")).status_code == 202
-        assert _run(_post(app, PAYLOAD_VALIDO, api_key="chave-valida")).status_code == 401
+        # O app padrão usa o DiscordAdapter real, que só aceita webhooks do Discord (A6).
+        payload = {**PAYLOAD_VALIDO, "destino": "https://discord.com/api/webhooks/1/abc"}
+        assert _run(_post(app, payload, api_key="outra")).status_code == 202
+        assert _run(_post(app, payload, api_key="chave-valida")).status_code == 401
 
     def test_chave_fixa_antiga_nao_e_mais_aceita(self, monkeypatch):
         monkeypatch.delenv("HUB_API_KEYS", raising=False)

@@ -15,6 +15,10 @@ class PayloadIncompletoErro(HubNotificacoesErro):
     """Payload da requisição está incompleto ou mal formado (RF02)."""
 
 
+class DestinoInvalidoErro(PayloadIncompletoErro):
+    """Destino recusado pelo canal, como um webhook fora do Discord (A6, evita SSRF)."""
+
+
 class CanalNaoPermitidoErro(HubNotificacoesErro):
     """Canal não permitido na política de acesso da API Key (RN02)."""
 
