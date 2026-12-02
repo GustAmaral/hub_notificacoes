@@ -1,0 +1,9 @@
+{
+  "god_class_loc": 80,
+  "god_class_lcom": 0.8,
+  "god_class_fan_in": 3,
+  "duplicado_min_comandos": 5,
+  "metodo_longo_max_linhas": 20,
+  "parametros_max": 4,
+  "regras_ativas": ["god_class", "codigo_duplicado", "variavel_global", "objeto_mutavel", "metodo_longo", "muitos_parametros"]
+}
