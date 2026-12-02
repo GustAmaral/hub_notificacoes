@@ -11,14 +11,21 @@ credencial.
 from __future__ import annotations
 
 import json
+import re
 from typing import Optional
+from urllib.parse import urlsplit
 
 import httpx
 
 from src.adapters.base import CanalAdapter
-from src.domain.excecoes import EntregaFalhouErro
+from src.domain.excecoes import DestinoInvalidoErro, EntregaFalhouErro
 
 TIMEOUT_SEGUNDOS = 5.0
+
+# Só webhooks do Discord: impede que o Hub seja usado para chamar outros
+# servidores, inclusive internos (SSRF).
+HOSTS_PERMITIDOS = frozenset({"discord.com", "discordapp.com"})
+CAMINHO_WEBHOOK = re.compile(r"^/api(/v\d+)?/webhooks/\d+/[\w-]+/?$")
 
 
 class DiscordAdapter(CanalAdapter):
@@ -26,12 +33,44 @@ class DiscordAdapter(CanalAdapter):
 
     CANAL = "discord"
 
-    def __init__(self, cliente: Optional[httpx.Client] = None) -> None:
-        """Recebe um cliente httpx (nos testes, com MockTransport) ou cria um."""
+    def __init__(
+        self,
+        cliente: Optional[httpx.Client] = None,
+        webhook_padrao: Optional[str] = None,
+    ) -> None:
+        """Recebe um cliente httpx (nos testes, com MockTransport) ou cria um.
+
+        `webhook_padrao` (DISCORD_WEBHOOK_URL) é usado quando a requisição
+        não informa o destino.
+        """
         self._cliente = cliente or httpx.Client()
+        self._webhook_padrao = (webhook_padrao or "").strip() or None
 
     def supports(self, canal: str) -> bool:
         return canal == self.CANAL
+
+    def destino_padrao(self) -> Optional[str]:
+        return self._webhook_padrao
+
+    def validar_destino(self, destino: str) -> None:
+        """Aceita só https://discord.com ou discordapp.com/api/webhooks/<id>/<token>."""
+        try:
+            partes = urlsplit(destino)
+            porta = partes.port
+        except ValueError:
+            partes, porta = None, -1
+        valido = (
+            partes is not None
+            and partes.scheme == "https"
+            and partes.hostname in HOSTS_PERMITIDOS
+            and porta in (None, 443)
+            and CAMINHO_WEBHOOK.match(partes.path) is not None
+        )
+        if not valido:
+            raise DestinoInvalidoErro(
+                "Destino do Discord inválido: use a URL https de um webhook "
+                "em discord.com ou discordapp.com"
+            )
 
     def formatar(self, conteudo: str, destino: str) -> str:
         """Monta o payload JSON do Discord webhook."""

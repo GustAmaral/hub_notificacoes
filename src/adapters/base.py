@@ -9,6 +9,7 @@ o núcleo (RNF04, aberto/fechado).
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Optional
 
 
 class CanalAdapter(ABC):
@@ -29,4 +30,15 @@ class CanalAdapter(ABC):
         Retorna True quando a entrega teve sucesso. Na falha, pode retornar
         False ou levantar uma exceção cuja mensagem explica o motivo; o caso
         de uso registra a tentativa como falha nos dois casos (RF06).
+        """
+
+    def destino_padrao(self) -> Optional[str]:
+        """Destino usado quando a requisição não informa um (padrão: nenhum)."""
+        return None
+
+    def validar_destino(self, destino: str) -> None:
+        """Recusa destinos que o canal não aceita (padrão: aceita qualquer um).
+
+        Deve levantar DestinoInvalidoErro sem repetir o destino na mensagem,
+        porque ele pode ser uma credencial (URL de webhook).
         """

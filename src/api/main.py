@@ -8,6 +8,7 @@ HTTP. Não contém regras de negócio (evita Feature Envy e God Class).
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -40,7 +41,7 @@ class NotificacaoRequest(BaseModel):
     """Payload de entrada da requisição HTTP (a API Key vai no header X-API-Key)."""
 
     canal: str
-    destino: str
+    destino: Optional[str] = None
     conteudo: str
     tipo: str
 
@@ -58,7 +59,7 @@ def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotifica
     return EnviarNotificacao(
         repositorio=repositorio,
         adaptadores={
-            "discord": DiscordAdapter(),
+            "discord": DiscordAdapter(webhook_padrao=os.environ.get("DISCORD_WEBHOOK_URL")),
             "email": EmailAdapter(),
         },
         chaves_validas=carregar_chaves_api(),
@@ -102,7 +103,7 @@ def criar_app(
         entrada = EntradaNotificacao(
             api_key=api_key,
             canal=request.canal,
-            destino=request.destino,
+            destino=request.destino or "",
             conteudo=request.conteudo,
             tipo=request.tipo,
         )

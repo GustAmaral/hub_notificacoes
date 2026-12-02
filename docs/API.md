@@ -3,8 +3,9 @@
 Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
 Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
 
-> **Estado atual (tarefas A1 a A4):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
-> autentica pelo header `X-API-Key` (A2) e entrega em segundo plano depois do `202` (A3). `/historico` e
+> **Estado atual (tarefas A1 a A6):** `/health`, `/versao` e `/painel` são definitivos. `POST /notificacoes`
+> autentica pelo header `X-API-Key` (A2), entrega em segundo plano depois do `202` (A3), chama o Discord de
+> verdade (A5) e só aceita webhooks do Discord, com destino padrão opcional (A6). `/historico` e
 > `/estatisticas` leem as tentativas reais gravadas pelo envio (A4). O histórico fica em memória: some
 > quando o servidor reinicia (a cada deploy no Render).
 
@@ -14,7 +15,7 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 |---|---|---|
 | `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
 | `HUB_API_KEYS` | Chaves de cliente (header `X-API-Key`), separadas por vírgula. Sem ela, `POST /notificacoes` recusa tudo com `401` | `export HUB_API_KEYS=chave-dev-1,chave-dev-2` |
-| `DISCORD_WEBHOOK_URL` | Webhook padrão do canal Discord (A6) | — |
+| `DISCORD_WEBHOOK_URL` | Webhook usado quando um envio para o Discord não informa `destino` (A6). Também precisa ser `https://discord.com/api/webhooks/...`. É credencial: só no painel do Render, nunca em commit | opcional |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
 Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
@@ -56,10 +57,15 @@ Header `X-Admin-Token`. `200`:
 ### `POST /notificacoes`
 Header `X-API-Key` com uma das chaves de `HUB_API_KEYS`. O corpo não leva a chave.
 Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": "..."}`
-(`destino` opcional no Discord a partir da A6).
+`destino` é opcional no Discord: sem ele, vale `DISCORD_WEBHOOK_URL`. No e-mail é obrigatório.
 `202` `{"status": "aceito", "mensagem": "...", "notificacao_id": "<uuid>"}`;
 `400` canal não suportado; `401` header ausente ou chave inválida (verificado antes do corpo);
-`422` payload incompleto.
+`422` payload incompleto, sem destino (nem padrão) ou com destino recusado.
+
+**Destino do Discord (A6):** só `https://discord.com` ou `https://discordapp.com`, porta padrão, caminho
+`/api/webhooks/<id>/<token>` (ou `/api/v<n>/webhooks/...`). `http`, `localhost`, IPs e outros hosts
+recebem `422`, o que impede usar o Hub para chamar outros servidores (SSRF). A mensagem de erro não
+repete a URL, porque ela é credencial.
 
 O `202` só confirma o aceite (chave, payload e canal válidos). A chamada ao provedor roda depois da
 resposta, em segundo plano (A3), e o resultado (`entregue` ou `falhou`) aparece em `/historico`.
