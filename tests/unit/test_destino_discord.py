@@ -15,10 +15,10 @@ from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao
 from src.domain.excecoes import DestinoInvalidoErro, PayloadIncompletoErro
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+from tests.conftest import cabecalho_sessao
 
 WEBHOOK = "https://discord.com/api/webhooks/123456/token-secreto-a1b2"
 CHAVE = "chave-dev"
-ADMIN = "segredo"
 
 
 @pytest.fixture(scope="module")
@@ -89,9 +89,8 @@ class TestDestinoPadrao:
 
 
 @pytest.fixture
-def ambiente(monkeypatch):
+def ambiente(monkeypatch, admin_configurado):
     monkeypatch.setenv("HUB_API_KEYS", CHAVE)
-    monkeypatch.setenv("ADMIN_TOKEN", ADMIN)
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
     return monkeypatch
 
@@ -107,7 +106,7 @@ def _enviar(app, corpo):
 
 
 def _historico(app):
-    return asyncio.run(_chamar(app, "GET", "/historico", headers={"X-Admin-Token": ADMIN})).json()
+    return asyncio.run(_chamar(app, "GET", "/historico", headers=cabecalho_sessao(app))).json()
 
 
 class TestEnvioPelaApi:

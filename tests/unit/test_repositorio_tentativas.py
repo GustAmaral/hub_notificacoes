@@ -16,6 +16,7 @@ from src.domain.entidades import StatusTentativa, Tentativa
 from src.infrastructure.banco import URL_PADRAO, criar_engine, normalizar_url
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
+from tests.conftest import cabecalho_sessao
 
 
 @pytest.fixture(params=["memoria", "sqlite", pytest.param("postgres", marks=pytest.mark.postgres)])
@@ -75,16 +76,20 @@ class TestPersistencia:
 
         assert depois_do_reinicio.listar() == [tentativa]
 
-    def test_rnf02_app_le_database_url_e_mantem_o_historico_entre_subidas(self, url_sqlite_arquivo, monkeypatch):
+    def test_rnf02_app_le_database_url_e_mantem_o_historico_entre_subidas(
+        self, url_sqlite_arquivo, monkeypatch, admin_configurado
+    ):
         monkeypatch.setenv("DATABASE_URL", url_sqlite_arquivo)
         monkeypatch.setenv("HUB_API_KEYS", "chave")
-        monkeypatch.setenv("ADMIN_TOKEN", "admin")
         corpo = {"canal": "email", "destino": "ana@exemplo.com", "conteudo": "Olá", "tipo": "alerta"}
 
         resposta = asyncio.run(_chamar(criar_app(), "POST", "/notificacoes", json=corpo, headers={"X-API-Key": "chave"}))
         assert resposta.status_code == 202
 
-        historico = asyncio.run(_chamar(criar_app(), "GET", "/historico", headers={"X-Admin-Token": "admin"})).json()
+        segunda_subida = criar_app()
+        historico = asyncio.run(
+            _chamar(segunda_subida, "GET", "/historico", headers=cabecalho_sessao(segunda_subida))
+        ).json()
         assert [(h["canal"], h["destino_mascarado"]) for h in historico] == [("email", "a***@exemplo.com")]
 
 

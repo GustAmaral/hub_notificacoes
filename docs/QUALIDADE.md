@@ -101,8 +101,11 @@ mantê-las em faixas saudáveis:
    processo: se o servidor cair antes da entrega, ela se perde. A fila persistente (RNF02) e o reenvio
    automático (UC06) ficam para a próxima fase.
 5. **Segurança por padrão (RNF03).**
-   - **Falha fechada:** sem `HUB_API_KEYS` ou `ADMIN_TOKEN`, as rotas recusam tudo.
-   - O token de administrador é comparado com `secrets.compare_digest`.
+   - **Falha fechada:** sem `HUB_API_KEYS`, nenhuma chave é aceita; sem administrador cadastrado, ninguém entra no painel.
+   - **Login do painel (#66):** senha só como hash scrypt com sal (#65); sessão num cookie `HttpOnly`,
+     `Secure` e `SameSite=Strict`, assinado com HMAC-SHA256 (`SECRET_KEY`) e comparado com
+     `hmac.compare_digest`; logout revoga a sessão; 5 senhas erradas seguidas bloqueiam o e-mail por
+     5 min; e-mail desconhecido e senha errada têm a mesma resposta e o mesmo custo (sem enumeração).
    - As consultas só devolvem o destino mascarado (`src/application/mascaramento.py`).
    - O destino do Discord é restrito a `https://discord.com` e `discordapp.com` em `/api/webhooks/...`, inclusive o `DISCORD_WEBHOOK_URL`, o que impede usar o Hub para chamar outros servidores (SSRF).
    - O destino de e-mail passa pelo Value Object `Email`, o que bloqueia injeção de cabeçalho.
