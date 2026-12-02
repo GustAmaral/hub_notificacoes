@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from sqlalchemy import Column, Engine, Float, Integer, MetaData, String, Table, Text, create_engine
+from sqlalchemy import Boolean, Column, Engine, Float, Integer, MetaData, String, Table, Text, create_engine
 from sqlalchemy.pool import StaticPool
 
 URL_PADRAO = "sqlite:///hub.db"
@@ -29,6 +29,43 @@ tentativas = Table(
     Column("latencia_ms", Float, nullable=False),
     Column("erro", Text, nullable=True),
     Column("timestamp", String(40), nullable=False),
+)
+
+# Cadastros (#113). Datas em texto ISO 8601 com fuso, como em `tentativas`,
+# para valerem igual no SQLite e no PostgreSQL.
+aplicacoes = Table(
+    "aplicacoes",
+    metadados,
+    Column("id", String(36), primary_key=True),
+    Column("nome", String(80), nullable=False),
+    Column("nome_normalizado", String(80), nullable=False, unique=True),
+    Column("descricao", Text, nullable=False),
+    Column("ativa", Boolean, nullable=False),
+    Column("criada_em", String(40), nullable=False),
+)
+
+api_keys = Table(
+    "api_keys",
+    metadados,
+    Column("id", String(36), primary_key=True),
+    Column("aplicacao_id", String(36), nullable=False, index=True),
+    Column("prefixo", String(32), nullable=False),
+    Column("hash", String(64), nullable=False, unique=True),  # SHA-256; a chave em claro nunca é gravada
+    Column("canais", String(200), nullable=False),  # separados por vírgula, em ordem alfabética
+    Column("limite_por_minuto", Integer, nullable=False),
+    Column("expira_em", String(40), nullable=True),
+    Column("criada_em", String(40), nullable=False),
+    Column("ultimo_uso", String(40), nullable=True),
+    Column("revogada_em", String(40), nullable=True),
+)
+
+administradores = Table(
+    "administradores",
+    metadados,
+    Column("id", String(36), primary_key=True),
+    Column("email", String(254), nullable=False, unique=True),
+    Column("senha_hash", Text, nullable=False),  # scrypt$n$r$p$sal$hash; nunca a senha
+    Column("criado_em", String(40), nullable=False),
 )
 
 

@@ -17,7 +17,7 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 
 | Variável | Uso | Desenvolvimento local |
 |---|---|---|
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Primeiro administrador, criado na subida só se ainda não houver nenhum (#65). Senha com 8+ caracteres; guardada só como hash scrypt | `export ADMIN_EMAIL=admin@hub.local ADMIN_PASSWORD=troque-esta-senha` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Primeiro administrador, criado na subida só se ainda não houver nenhum no banco (#65, #113). Senha com 8+ caracteres; guardada só como hash scrypt. **Mudar as variáveis depois não troca a senha**: o administrador já está gravado | `export ADMIN_EMAIL=admin@hub.local ADMIN_PASSWORD=troque-esta-senha` |
 | `SECRET_KEY` | Chave que assina o cookie de sessão do painel (#66). Sem ela, uma chave aleatória por processo: as sessões caem a cada reinício | `export SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")` |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando um envio para o Discord não informa `destino` (A6). Também precisa ser `https://discord.com/api/webhooks/...`. É credencial: só no painel do Render, nunca em commit | opcional |
 | `SMTP_HOST` | Servidor SMTP do canal e-mail (B8). **Sem ela, o e-mail é simulado** (sempre "entregue", nada sai) | opcional |
@@ -103,7 +103,7 @@ Uma falha do provedor não muda o `202`.
 
 ### Aplicações: `/aplicacoes` (#69, RF10, UC02)
 Todas exigem a sessão do administrador (cookie `hub_sessao`); sem ela, `401`.
-Os dados ficam em memória por enquanto e somem a cada reinício do servidor.
+Os dados ficam no banco de `DATABASE_URL` e sobrevivem a reinícios e deploys (#113).
 
 | Método e caminho | Corpo | Resposta |
 |---|---|---|
@@ -125,7 +125,7 @@ Página: `{"itens": [aplicação...], "total", "pagina", "por_pagina"}`, em orde
   a aplicação as libera de novo. Revogar uma chave é definitivo (RN06).
 
 ### API Keys: `/api-keys` (#72, RF11, UC03, RN06)
-Todas exigem a sessão do administrador; sem ela, `401`. As chaves ficam em memória por enquanto.
+Todas exigem a sessão do administrador; sem ela, `401`. As chaves ficam no banco, só como prefixo e hash (#113).
 
 | Método e caminho | Corpo | Resposta |
 |---|---|---|

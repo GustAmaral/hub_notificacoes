@@ -173,7 +173,7 @@ hub_notificacoes/
 │   │                     # estatísticas, exportação e mascaramento do destino
 │   ├── domain/           # Entidades (Notificacao, Tentativa), Value Objects e exceções
 │   ├── adapters/         # CanalAdapter (Strategy), DiscordAdapter (httpx), EmailAdapter (smtplib)
-│   ├── infrastructure/   # Banco (SQLAlchemy) e repositórios de tentativas (SQL e em memória)
+│   ├── infrastructure/   # Banco (SQLAlchemy) e repositórios (SQL e em memória) de tentativas e cadastros
 │   └── web/static/       # Painel: index.html, app.css, app.js e um .js por tela
 ├── tests/unit/           # Suíte pytest (sem rede)
 ├── tools/                # Detector de code smells e criação automática de issues
