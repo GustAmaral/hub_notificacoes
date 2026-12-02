@@ -94,6 +94,26 @@ class TestFalhaDeEntrega:
         assert tentativas[0].status.value == "falhou"
         assert tentativas[0].erro is not None
 
+    def test_excecao_do_provedor_registra_mensagem_e_rota(self):
+        class AdapterIndisponivel(AdapterFalso):
+            def enviar(self, mensagem_formatada, destino):
+                raise ConnectionError("provedor fora do ar")
+
+        cenario = _Cenario(adaptador_falha=AdapterIndisponivel(canal="discord"))
+        entrada = EntradaNotificacao(
+            api_key="chave-valida",
+            canal="discord",
+            destino="destino-exemplo",
+            conteudo="Olá",
+            tipo="alerta",
+        )
+        saida = cenario.caso_uso.executar(entrada)
+
+        assert saida.status == "aceito_com_falha"
+        tentativa = cenario.repositorio.listar()[0]
+        assert tentativa.erro == "provedor fora do ar"
+        assert (tentativa.canal, tentativa.destino) == ("discord", "destino-exemplo")
+
 
 class TestAutenticacao:
     def test_chave_invalida_levanta_erro(self, adapter_falso_sucesso):

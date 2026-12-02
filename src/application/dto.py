@@ -21,6 +21,15 @@ class EntradaNotificacao:
 
 
 @dataclass(frozen=True)
+class ResultadoEnvio:
+    """Resultado de uma tentativa de envio ao provedor do canal (RF05, RF06)."""
+
+    entregue: bool
+    latencia_ms: float
+    erro: str | None = None
+
+
+@dataclass(frozen=True)
 class SaidaNotificacao:
     """Resposta retornada à aplicação cliente."""
 
