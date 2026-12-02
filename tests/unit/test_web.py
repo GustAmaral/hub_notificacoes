@@ -43,3 +43,14 @@ def test_painel_carrega_css_e_js_proprios():
     assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
     assert js.status_code == 200 and "javascript" in js.headers["content-type"]
     assert "/versao" in js.text
+
+
+def test_painel_tem_login_com_token_e_botao_sair():
+    html = _run(_get("/painel/")).text
+    assert 'id="form-login"' in html and 'type="password"' in html
+    assert 'id="botao-sair"' in html
+    assert 'src="login.js"' in html
+
+    js = _run(_get("/painel/login.js")).text
+    assert "/estatisticas" in js and "X-Admin-Token" in js
+    assert "sessionStorage" in _run(_get("/painel/app.js")).text
