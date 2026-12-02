@@ -8,11 +8,14 @@ HTTP. Não contém regras de negócio (evita Feature Envy e God Class).
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from src.api import rotas_admin, rotas_sistema
 from src.application.caso_uso import EnviarNotificacao
 from src.application.dto import EntradaNotificacao, SaidaNotificacao
 from src.domain.excecoes import (
@@ -23,6 +26,9 @@ from src.domain.excecoes import (
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import EmailAdapter
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+
+
+DIRETORIO_PAINEL = Path(__file__).resolve().parent.parent / "web" / "static"
 
 
 class NotificacaoRequest(BaseModel):
@@ -69,6 +75,8 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
     )
 
     caso_uso = caso_uso or _criar_caso_uso_padrao()
+    app.include_router(rotas_sistema.router)
+    app.include_router(rotas_admin.router)
 
     @app.post(
         "/notificacoes",
@@ -108,6 +116,7 @@ def criar_app(caso_uso: Optional[EnviarNotificacao] = None) -> FastAPI:
             notificacao_id=saida.notificacao_id,
         )
 
+    app.mount("/painel", StaticFiles(directory=DIRETORIO_PAINEL, html=True), name="painel")
     return app
 
 

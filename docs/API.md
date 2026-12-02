@@ -1,0 +1,58 @@
+# Contrato da API (v1)
+
+Fonte da verdade para back-end e front-end. A documentação interativa (OpenAPI) fica em `/docs`.
+Mudanças neste contrato exigem acordo entre as duas pessoas e atualização deste arquivo.
+
+> **Estado atual (tarefa A1):** `/health`, `/versao` e `/painel` são definitivos. `/historico` e
+> `/estatisticas` já respeitam o contrato e a autenticação, mas devolvem **dados fixos de exemplo**
+> até a tarefa A4. `POST /notificacoes` ainda recebe `api_key` no corpo até a tarefa A2.
+
+## Variáveis de ambiente
+
+| Variável | Uso | Desenvolvimento local |
+|---|---|---|
+| `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
+| `HUB_API_KEYS` | Chaves de cliente, separadas por vírgula (A2) | — |
+| `DISCORD_WEBHOOK_URL` | Webhook padrão do canal Discord (A6) | — |
+| `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
+
+Rodar localmente: `ADMIN_TOKEN=dev uvicorn src.api.main:app --reload` e abrir `http://localhost:8000/painel/`.
+
+## Endpoints
+
+### `GET /health`
+Sem autenticação. `200` `{"status": "ok"}`.
+
+### `GET /versao`
+Sem autenticação. `200` `{"versao": "0.1.0", "commit": "<sha ou local>"}`.
+
+### `GET /historico`
+Header `X-Admin-Token`. Query opcional: `canal`, `status` (`entregue` ou `falhou`), `limite` (1 a 500, padrão 50).
+`200`:
+```json
+[
+  {"id": "a1", "canal": "discord", "destino_mascarado": "discord.com/…/a1b2",
+   "status": "entregue", "latencia_ms": 182.4, "erro": null,
+   "timestamp": "2026-12-07T14:02:11+00:00"}
+]
+```
+`401` se o token faltar ou estiver errado. O destino completo nunca é devolvido.
+
+### `GET /estatisticas`
+Header `X-Admin-Token`. `200`:
+```json
+{"total": 4, "taxa_sucesso": 0.75, "latencia_media_ms": 1086.4,
+ "latencia_maxima_ms": 5012.0, "canal_mais_usado": "discord",
+ "total_por_canal": {"discord": 2, "email": 2}}
+```
+`taxa_sucesso` vai de 0 a 1. Com histórico vazio, `canal_mais_usado` é `null` e os números são 0.
+
+### `POST /notificacoes`
+Header `X-API-Key` (A2; hoje a chave ainda vai no corpo como `api_key`).
+Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": "..."}`
+(`destino` opcional no Discord a partir da A6).
+`202` `{"status": "aceito", "mensagem": "...", "notificacao_id": "<uuid>"}`;
+`400` canal não suportado; `401` chave inválida; `422` payload incompleto.
+
+### `/painel/`
+Painel web estático (`src/web/static`), de responsabilidade do front-end.
