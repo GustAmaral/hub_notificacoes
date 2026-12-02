@@ -13,8 +13,13 @@ fluxos: **login, envio, histórico e estatísticas**. Marque cada item com o res
       ar, `DISCORD_WEBHOOK_URL` (ver `docs/API.md`).
 - [ ] O último deploy terminou e `https://<app>.onrender.com/health` responde `{"status": "ok"}`.
 - [ ] `https://<app>.onrender.com/versao` mostra o commit esperado, o mesmo do último merge na `main`.
-- [ ] **O histórico fica em memória e começa vazio a cada deploy ou reinício.** Faça os envios de teste
-      depois do último deploy. No plano gratuito, o Render pode suspender a app ociosa; abra o painel
+- [ ] No Render, o serviço tem `DATABASE_URL` com a **Internal Database URL** do banco
+      `hub-notificacoes-db` (ver `docs/DEPLOY.md`). Sem ela, o histórico vai para um SQLite no disco do
+      contêiner e some a cada deploy.
+- [ ] O banco `hub-notificacoes-db` aparece como **Available** no painel do Render. O plano gratuito
+      **expira em 01/01/2027**; depois dessa data é preciso criar outro banco e trocar a `DATABASE_URL`.
+- [ ] O histórico persiste entre deploys: faça um envio, dispare um redeploy e confira que a linha
+      continua no Histórico. No plano gratuito, o Render pode suspender a app ociosa; abra o painel
       alguns minutos antes para acordá-la.
 - [ ] O canal do Discord que vai receber a mensagem está aberto em outra janela.
 
