@@ -10,6 +10,7 @@
   <script src="enviar.js" defer></script>
   <script src="historico.js" defer></script>
   <script src="estatisticas.js" defer></script>
+  <script src="aplicacoes.js" defer></script>
 </head>
 <body>
   <header class="topo">
@@ -21,6 +22,7 @@
       </div>
       <div class="topo-acoes" id="topo-acoes" hidden>
         <nav class="abas" role="tablist" aria-label="Seções do painel">
+          <a class="aba" href="#aplicacoes" id="aba-aplicacoes" role="tab" aria-controls="tela-aplicacoes">Aplicações</a>
           <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
           <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
           <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
@@ -42,6 +44,83 @@
         <p class="aviso aviso-erro" id="login-erro" role="alert" hidden></p>
         <button type="submit" class="botao botao-primario" id="login-entrar">Entrar</button>
       </form>
+    </section>
+
+    <section class="tela" id="tela-aplicacoes" role="tabpanel" aria-labelledby="aba-aplicacoes" hidden>
+      <div id="aplicacoes-lista">
+        <div class="titulo-com-acao">
+          <h1>Aplicações</h1>
+          <a class="botao botao-primario" href="#aplicacoes/nova" id="aplicacoes-nova">+ Nova aplicação</a>
+        </div>
+        <p class="tela-descricao">Sistemas clientes que enviam notificações pelo Hub. Cada um tem as suas API Keys.</p>
+        <p class="aviso aviso-sucesso" id="aplicacoes-sucesso" role="status" hidden></p>
+        <div class="cartao">
+          <form class="filtros" id="aplicacoes-filtros">
+            <label class="campo campo-linha">
+              <span class="campo-rotulo">Buscar</span>
+              <input type="search" id="aplicacoes-busca" placeholder="nome da aplicação" maxlength="80" autocomplete="off">
+            </label>
+            <label class="campo campo-linha">
+              <span class="campo-rotulo">Status</span>
+              <select id="aplicacoes-status">
+                <option value="">Todas</option>
+                <option value="ativa">Ativas</option>
+                <option value="inativa">Inativas</option>
+              </select>
+            </label>
+          </form>
+          <p class="aviso aviso-erro" id="aplicacoes-aviso" role="alert" hidden></p>
+          <div class="tabela-rolagem">
+            <table class="tabela" id="aplicacoes-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="numero">Chaves ativas</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="aplicacoes-linhas"></tbody>
+            </table>
+          </div>
+          <p class="estado" id="aplicacoes-estado" hidden></p>
+          <nav class="paginacao" id="aplicacoes-paginacao" aria-label="Páginas de aplicações" hidden>
+            <button type="button" class="botao botao-discreto" id="aplicacoes-anterior">◄ Anterior</button>
+            <span id="aplicacoes-pagina-texto"></span>
+            <button type="button" class="botao botao-discreto" id="aplicacoes-proxima">Próxima ►</button>
+          </nav>
+        </div>
+      </div>
+
+      <div id="aplicacoes-form-tela" hidden>
+        <h1><a class="migalha" href="#aplicacoes">Aplicações</a> › <span id="aplicacoes-form-titulo">Nova aplicação</span></h1>
+        <div class="formulario-com-regra">
+          <form class="cartao" id="aplicacoes-form" novalidate>
+            <label class="campo">
+              <span class="campo-rotulo">Nome *</span>
+              <input id="aplicacao-nome" name="nome" maxlength="80" required autocomplete="off" placeholder="Loja Online">
+            </label>
+            <label class="campo">
+              <span class="campo-rotulo">Descrição</span>
+              <textarea id="aplicacao-descricao" name="descricao" rows="3" maxlength="500" placeholder="Pedidos e avisos de entrega"></textarea>
+            </label>
+            <label class="alternar">
+              <input type="checkbox" id="aplicacao-ativa" checked>
+              <span>Aplicação ativa</span>
+            </label>
+            <p class="aviso aviso-erro" id="aplicacoes-form-erro" role="alert" hidden></p>
+            <div class="acoes-formulario">
+              <button type="submit" class="botao botao-primario" id="aplicacoes-salvar">Salvar</button>
+              <a class="botao botao-discreto" href="#aplicacoes">Cancelar</a>
+            </div>
+          </form>
+          <aside class="cartao regra-negocio">
+            <h2>Regra de negócio</h2>
+            <p>Desativar uma aplicação impede o uso de todas as suas API Keys.</p>
+          </aside>
+        </div>
+      </div>
     </section>
 
     <section class="tela" id="tela-enviar" role="tabpanel" aria-labelledby="aba-enviar" hidden>

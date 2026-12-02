@@ -1,14 +1,15 @@
 /* Núcleo do painel: sessão do administrador, navegação por abas e versão.
  *
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
- * e é ativada pelo hash da URL (#enviar, #historico, #estatisticas), o que
- * mantém a aba depois de recarregar a página. Sem token de administrador
+ * e é ativada pelo hash da URL (#aplicacoes, #enviar, #historico,
+ * #estatisticas), o que mantém a aba depois de recarregar a página. O que
+ * vem depois de uma barra (#aplicacoes/nova) fica para a própria tela. Sem token de administrador
  * na sessão, nenhuma tela abre: só o formulário de login aparece.
  */
 "use strict";
 
 const Painel = (() => {
-  const TELAS = ["enviar", "historico", "estatisticas"];
+  const TELAS = ["aplicacoes", "enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
   const CHAVE_TOKEN = "hub.adminToken";
   const ganchos = {};
@@ -52,7 +53,7 @@ const Painel = (() => {
   }
 
   function telaDoHash() {
-    const nome = window.location.hash.slice(1);
+    const nome = window.location.hash.slice(1).split("/")[0];
     return TELAS.includes(nome) ? nome : TELA_PADRAO;
   }
 
@@ -100,13 +101,17 @@ const Painel = (() => {
 
   const MOTIVO_401 = "Sua sessão expirou ou o token de administrador mudou. Entre de novo.";
 
-  /* GET em uma rota de administrador com o token da sessão. Devolve o JSON
-   * ou lança um Error com `status` (0 quando a API não respondeu). Um 401
-   * encerra a sessão e volta ao login. */
-  async function apiAdmin(caminho) {
+  /* Chamada a uma rota de administrador (GET por padrão; `metodo` e `dados`
+   * para gravar, com `dados` enviados em JSON). Devolve o JSON ou lança um
+   * Error com `status` (0 quando a API não respondeu). Um 401 encerra a
+   * sessão e volta ao login. */
+  async function apiAdmin(caminho, { metodo = "GET", dados } = {}) {
+    const headers = { "X-Admin-Token": sessao.token() || "" };
+    if (dados !== undefined) headers["Content-Type"] = "application/json";
+    const body = dados === undefined ? undefined : JSON.stringify(dados);
     let resposta;
     try {
-      resposta = await fetch(caminho, { headers: { "X-Admin-Token": sessao.token() || "" } });
+      resposta = await fetch(caminho, { method: metodo, headers, body });
     } catch {
       throw Object.assign(new Error("Não foi possível falar com a API."), { status: 0 });
     }
