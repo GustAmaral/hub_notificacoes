@@ -199,6 +199,52 @@ textarea { resize: vertical; min-height: 6rem; }
 .resultado-aviso h2 { color: var(--aviso); }
 .resultado .codigo { font-family: var(--fonte-mono); font-size: 0.85rem; word-break: break-all; }
 
+/* --- tela Histórico --- */
+
+.filtros { display: flex; align-items: flex-end; gap: 0.75rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.filtros .campo { margin-bottom: 0; }
+.campo-linha select { min-width: 9rem; }
+.filtros-espaco { flex: 1; }
+.alternar { display: flex; align-items: center; gap: 0.4rem; color: var(--texto-suave); font-size: 0.9rem; padding-bottom: 0.55rem; }
+.atualizado { color: var(--texto-suave); font-size: 0.8rem; padding-bottom: 0.6rem; }
+
+.tabela-rolagem { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tabela th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+  border-bottom: 1px solid var(--borda);
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+}
+.tabela td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--borda); vertical-align: top; }
+.tabela tbody tr:last-child td { border-bottom: none; }
+.tabela .numero { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tabela .destino { font-family: var(--fonte-mono); font-size: 0.82rem; }
+.tabela .quando { white-space: nowrap; color: var(--texto-suave); }
+.tabela .erro-texto { color: var(--erro); }
+.tabela tr.nova td { animation: destacar 2.5s ease-out; }
+
+@keyframes destacar {
+  from { background: var(--destaque-suave); }
+  to { background: transparent; }
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge-entregue { background: var(--sucesso-suave); color: var(--sucesso); }
+.badge-falhou { background: var(--erro-suave); color: var(--erro); }
+.badge-canal { background: var(--destaque-suave); color: var(--texto); font-weight: 600; }
+
 /* --- login --- */
 
 .tela-login { display: flex; justify-content: center; padding-top: 2rem; }
