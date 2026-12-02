@@ -115,6 +115,6 @@ Ocorrências conhecidas, todas com issue aberta e sem bloquear o MVP:
 | #34 | Método Longo: `criar_app.enviar_notificacao` | Resolvido: erros de domínio viram HTTP por tabela (`STATUS_POR_ERRO`) |
 | #35 | Método Longo: `EnviarNotificacao.executar` | Não é mais detectado desde a A3 (`aceitar`/`entregar`) |
 | #36 | Muitos Parâmetros: `EnviarNotificacao._registrar_tentativa` | Ainda detectado |
-| #37 | Muitos Parâmetros: `Notificacao.nova` | Ainda detectado |
+| #37 | Muitos Parâmetros: `Notificacao.nova` | Resolvido: canal e destino agrupados no Value Object `Rota` |
 
 Rodar `python tools/detectar_smells.py src` mostra a lista atual.
