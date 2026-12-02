@@ -27,3 +27,12 @@ class SaidaNotificacao:
     status: str
     mensagem: str
     notificacao_id: str
+
+
+@dataclass(frozen=True)
+class ResultadoEnvio:
+    """Resultado de uma chamada ao provedor: se entregou, quanto demorou e o motivo da falha."""
+
+    entregue: bool
+    latencia_ms: float
+    erro: str | None = None

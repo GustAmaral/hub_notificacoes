@@ -2,14 +2,15 @@
 
 Mesmo contrato do repositório em memória: o caso de uso e as consultas não
 sabem qual implementação estão usando. O histórico sobrevive a reinícios e
-deploys (RNF02, RNF05).
+deploys (RNF02, RNF05). Tentativa gravada não é alterada nem apagada (RN07):
+por isso não há `limpar` aqui, ao contrário do repositório em memória.
 """
 
 from __future__ import annotations
 
 from typing import List
 
-from sqlalchemy import Engine, delete, func, insert, select
+from sqlalchemy import Engine, func, insert, select
 
 from src.domain.entidades import StatusTentativa, Tentativa
 from src.infrastructure.banco import tentativas
@@ -44,10 +45,6 @@ class RepositorioTentativasSql(RepositorioTentativas):
 
     def contar_por_status(self, status: StatusTentativa) -> int:
         return self._contar(tentativas.c.status == StatusTentativa(status).value)
-
-    def limpar(self) -> None:
-        with self._engine.begin() as conexao:
-            conexao.execute(delete(tentativas))
 
     def _contar(self, condicao) -> int:
         with self._engine.connect() as conexao:

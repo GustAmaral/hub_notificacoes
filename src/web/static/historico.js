@@ -13,6 +13,7 @@
   const $ = (id) => document.getElementById(id);
   let temporizador = null;
   let carregando = false;
+  let geracao = 0; // cada carga ganha um número; só a mais recente desenha
   let idsConhecidos = null;
 
   function caminhoDaConsulta() {
@@ -105,23 +106,27 @@
     else mostrarEstado(`${causa} ${proxima}`, "erro");
   }
 
-  async function carregar({ silencioso = false } = {}) {
-    if (carregando) return;
+  /* `forcar` passa por cima de uma carga em andamento (filtro novo); a resposta
+   * antiga, do filtro anterior, chega depois e é descartada. */
+  async function carregar({ silencioso = false, forcar = false } = {}) {
+    if (carregando && !forcar) return;
+    const minha = ++geracao;
     carregando = true;
     if (!silencioso && !temLinhas()) mostrarEstado("Carregando histórico…", "carregando");
     try {
-      desenhar(await Painel.apiAdmin(caminhoDaConsulta()));
+      const itens = await Painel.apiAdmin(caminhoDaConsulta());
+      if (minha === geracao) desenhar(itens);
     } catch (erro) {
-      if (erro.status !== 401) tratarErro(erro); // 401: a sessão já voltou ao login
+      if (minha === geracao && erro.status !== 401) tratarErro(erro); // 401: a sessão já voltou ao login
     } finally {
-      carregando = false;
+      if (minha === geracao) carregando = false;
     }
   }
 
   function recomecarDoZero() {
     idsConhecidos = null; // filtro novo: nada deve piscar como "novo"
     $("historico-linhas").replaceChildren(); // nem ficar com linhas do filtro anterior
-    carregar();
+    carregar({ forcar: true });
   }
 
   function ligarAutomatico() {
