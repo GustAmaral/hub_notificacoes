@@ -27,7 +27,7 @@ from src.domain.excecoes import (
     CanalNaoSuportadoErro,
 )
 from src.adapters.discord_adapter import DiscordAdapter
-from src.adapters.email_adapter import EmailAdapter
+from src.adapters.email_adapter import ConfigSmtp, EmailAdapter
 from src.infrastructure.repositorio_tentativas import (
     RepositorioTentativas,
     RepositorioTentativasEmMemoria,
@@ -60,7 +60,7 @@ def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotifica
         repositorio=repositorio,
         adaptadores={
             "discord": DiscordAdapter(webhook_padrao=os.environ.get("DISCORD_WEBHOOK_URL")),
-            "email": EmailAdapter(),
+            "email": EmailAdapter(config=ConfigSmtp.do_ambiente()),
         },
         chaves_validas=carregar_chaves_api(),
     )

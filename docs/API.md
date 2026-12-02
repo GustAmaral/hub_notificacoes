@@ -16,6 +16,11 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 | `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
 | `HUB_API_KEYS` | Chaves de cliente (header `X-API-Key`), separadas por vírgula. Sem ela, `POST /notificacoes` recusa tudo com `401` | `export HUB_API_KEYS=chave-dev-1,chave-dev-2` |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando um envio para o Discord não informa `destino` (A6). Também precisa ser `https://discord.com/api/webhooks/...`. É credencial: só no painel do Render, nunca em commit | opcional |
+| `SMTP_HOST` | Servidor SMTP do canal e-mail (B8). **Sem ela, o e-mail é simulado** (sempre "entregue", nada sai) | opcional |
+| `SMTP_PORT` | Porta do SMTP (padrão `587`; `465` liga SSL) | opcional |
+| `SMTP_USER` / `SMTP_PASSWORD` | Login no SMTP; sem usuário, não faz login. A senha é credencial: só no painel do Render | opcional |
+| `SMTP_FROM` | Remetente (padrão: `SMTP_USER`). Obrigatório se `SMTP_HOST` existir e não houver `SMTP_USER` | opcional |
+| `SMTP_SECURITY` | `starttls` (padrão), `ssl` (padrão na porta 465) ou `nenhuma` | opcional |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
 Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
@@ -57,7 +62,8 @@ Header `X-Admin-Token`. `200`:
 ### `POST /notificacoes`
 Header `X-API-Key` com uma das chaves de `HUB_API_KEYS`. O corpo não leva a chave.
 Corpo: `{"canal": "discord|email", "conteudo": "...", "tipo": "...", "destino": "..."}`
-`destino` é opcional no Discord: sem ele, vale `DISCORD_WEBHOOK_URL`. No e-mail é obrigatório.
+`destino` é opcional no Discord: sem ele, vale `DISCORD_WEBHOOK_URL`. No e-mail é obrigatório e precisa ser
+um endereço válido (`nome@dominio.com`); caso contrário, `422`.
 `202` `{"status": "aceito", "mensagem": "...", "notificacao_id": "<uuid>"}`;
 `400` canal não suportado; `401` header ausente ou chave inválida (verificado antes do corpo);
 `422` payload incompleto, sem destino (nem padrão) ou com destino recusado.
