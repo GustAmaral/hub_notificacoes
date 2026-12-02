@@ -124,3 +124,14 @@ class TestAPIEnvio:
         assert resposta.status_code == 202
         body = resposta.json()
         assert body["status"] == "aceito_com_falha"
+
+
+class TestMontagemDaApp:
+    def test_rota_de_envio_aparece_no_openapi(self, adapter_falso_sucesso):
+        caminhos = _montar_app(adapter_falso_sucesso).openapi()["paths"]
+        assert "post" in caminhos["/notificacoes"]
+
+    def test_cada_app_usa_o_proprio_caso_de_uso(self, adapter_falso_sucesso):
+        app = _montar_app(adapter_falso_sucesso)
+        outra = criar_app()
+        assert app.state.caso_uso is not outra.state.caso_uso
