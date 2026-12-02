@@ -11,6 +11,7 @@
   <script src="historico.js" defer></script>
   <script src="estatisticas.js" defer></script>
   <script src="aplicacoes.js" defer></script>
+  <script src="chaves.js" defer></script>
 </head>
 <body>
   <header class="topo" id="topo" hidden>
@@ -18,6 +19,7 @@
       <span class="marca-nome">Hub Unificado</span>
       <nav class="abas" role="tablist" aria-label="Seções do painel">
         <a class="aba" href="#aplicacoes" id="aba-aplicacoes" role="tab" aria-controls="tela-aplicacoes">Aplicações</a>
+        <a class="aba" href="#chaves" id="aba-chaves" role="tab" aria-controls="tela-chaves">API Keys</a>
         <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
         <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
         <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
@@ -120,6 +122,99 @@
           <aside class="cartao regra-negocio">
             <h2>Regra de negócio</h2>
             <p>Desativar uma aplicação impede o uso de todas as suas API Keys.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="tela" id="tela-chaves" role="tabpanel" aria-labelledby="aba-chaves" hidden>
+      <div id="chaves-lista">
+        <div class="titulo-com-acao">
+          <h1>API Keys</h1>
+          <a class="botao botao-primario" href="#chaves/gerar" id="chaves-gerar">+ Gerar API Key</a>
+        </div>
+        <p class="tela-descricao">Chaves que as aplicações usam no header <code>X-API-Key</code> para enviar notificações.</p>
+        <p class="aviso aviso-sucesso" id="chaves-sucesso" role="status" hidden></p>
+        <div class="cartao">
+          <form class="filtros" id="chaves-filtros">
+            <label class="campo campo-linha">
+              <span class="campo-rotulo">Aplicação</span>
+              <select id="chaves-aplicacao">
+                <option value="">Todas</option>
+              </select>
+            </label>
+            <label class="campo campo-linha">
+              <span class="campo-rotulo">Status</span>
+              <select id="chaves-status">
+                <option value="ativa" selected>Ativas</option>
+                <option value="">Todas</option>
+                <option value="expirada">Expiradas</option>
+                <option value="revogada">Revogadas</option>
+              </select>
+            </label>
+          </form>
+          <p class="aviso aviso-erro" id="chaves-aviso" role="alert" hidden></p>
+          <div class="tabela-rolagem">
+            <table class="tabela" id="chaves-tabela">
+              <thead>
+                <tr>
+                  <th scope="col">Prefixo</th>
+                  <th scope="col">Aplicação</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Expira em</th>
+                  <th scope="col">Último uso</th>
+                  <th scope="col">Canais</th>
+                  <th scope="col" class="numero">Limite</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="chaves-linhas"></tbody>
+            </table>
+          </div>
+          <p class="estado" id="chaves-estado" hidden></p>
+        </div>
+        <p class="nota-rodape">A chave em claro nunca é exibida novamente (RN06).</p>
+      </div>
+
+      <div id="chaves-form-tela" hidden>
+        <h1><a class="migalha" href="#chaves">API Keys</a> › Gerar API Key</h1>
+        <div class="formulario-com-regra">
+          <form class="cartao" id="chaves-form" novalidate>
+            <label class="campo">
+              <span class="campo-rotulo">Aplicação *</span>
+              <select id="chave-aplicacao" required></select>
+              <span class="campo-ajuda">Só aplicações ativas recebem chaves.</span>
+            </label>
+            <fieldset class="grupo-opcoes">
+              <legend class="campo-rotulo">Canais permitidos *</legend>
+              <label class="alternar"><input type="checkbox" name="canal" value="discord" checked> <span>Discord</span></label>
+              <label class="alternar"><input type="checkbox" name="canal" value="email" checked> <span>E-mail</span></label>
+            </fieldset>
+            <div class="grade-2">
+              <label class="campo">
+                <span class="campo-rotulo">Limite (req/min)</span>
+                <input id="chave-limite" type="number" min="1" step="1" value="60" required>
+              </label>
+              <label class="campo">
+                <span class="campo-rotulo">Expira em</span>
+                <input id="chave-expira" type="date">
+                <span class="campo-ajuda">Vazio: não expira.</span>
+              </label>
+            </div>
+            <p class="aviso aviso-erro" id="chaves-form-erro" role="alert" hidden></p>
+            <div class="acoes-formulario">
+              <button type="submit" class="botao botao-primario" id="chaves-gerar-botao">Gerar chave</button>
+              <a class="botao botao-discreto" href="#chaves">Cancelar</a>
+            </div>
+          </form>
+          <aside class="cartao chave-gerada" id="chave-gerada" aria-live="polite" hidden>
+            <h2>Chave gerada com sucesso</h2>
+            <p>Copie agora. Ela não será exibida novamente.</p>
+            <input id="chave-valor" class="chave-valor" readonly spellcheck="false" aria-label="Chave gerada">
+            <div class="acoes-formulario">
+              <button type="button" class="botao botao-discreto" id="chave-copiar">Copiar</button>
+              <span class="copiado" id="chave-copiada" role="status" hidden>Copiada!</span>
+            </div>
           </aside>
         </div>
       </div>

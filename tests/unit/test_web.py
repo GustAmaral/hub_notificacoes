@@ -177,3 +177,22 @@ def test_e02_e03_script_usa_as_rotas_de_aplicacoes_sem_innerhtml():
     for trecho in ("/aplicacoes?", "\"ativar\"", "\"desativar\"", '"PUT"', '"POST"', 'registrarTela("aplicacoes"'):
         assert trecho in js
     assert "innerHTML" not in js
+
+
+def test_e04_e05_tela_api_keys_tem_lista_filtros_e_formulario():
+    """[RF11] Telas E04 (lista) e E05 (gerar chave) de API Keys (#75)."""
+    html = _run(_get("/painel/")).text
+    assert 'href="#chaves"' in html and 'id="tela-chaves"' in html and 'src="chaves.js"' in html
+    for elemento in ("chaves-aplicacao", "chaves-status", "chaves-linhas", "chaves-gerar", "chaves-form",
+                     "chave-aplicacao", "chave-limite", "chave-expira", "chave-gerada", "chave-valor", "chave-copiar"):
+        assert f'id="{elemento}"' in html
+    assert 'value="discord"' in html and 'value="email"' in html
+    assert "A chave em claro nunca é exibida novamente (RN06)." in html
+
+
+def test_rn06_script_das_chaves_apaga_a_chave_ao_sair_e_nao_monta_html():
+    js = _run(_get("/painel/chaves.js")).text
+    for trecho in ("/api-keys", "/revogar", 'registrarTela("chaves"', "aoSair: apagarChave", "clipboard"):
+        assert trecho in js
+    assert "innerHTML" not in js
+    assert "sessionStorage" not in js and "localStorage" not in js
