@@ -21,6 +21,10 @@ class RepositorioTentativas:
     def listar(self) -> List[Tentativa]:  # pragma: no cover - contrato
         raise NotImplementedError
 
+    def da_entrega(self, entrega_id: str) -> List[Tentativa]:  # pragma: no cover - contrato
+        """Tentativas de uma entrega, na ordem em que foram feitas (#77, Q02)."""
+        raise NotImplementedError
+
 
 class RepositorioTentativasEmMemoria(RepositorioTentativas):
     """Repositório de tentativas armazenado em memória."""
@@ -33,6 +37,9 @@ class RepositorioTentativasEmMemoria(RepositorioTentativas):
 
     def listar(self) -> List[Tentativa]:
         return list(self._tentativas)
+
+    def da_entrega(self, entrega_id: str) -> List[Tentativa]:
+        return [t for t in self._tentativas if t.entrega_id == entrega_id]
 
     def contar_por_canal(self, canal: str) -> int:
         return sum(1 for t in self._tentativas if t.canal == canal)

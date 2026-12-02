@@ -7,6 +7,7 @@ com muitos parâmetros (code smell Long Parameter List).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,7 @@ class EntradaNotificacao:
     destino: str
     conteudo: str
     tipo: str
+    aplicacao_id: Optional[str] = None  # da API Key autenticada (#77)
 
 
 @dataclass(frozen=True)

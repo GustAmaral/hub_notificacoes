@@ -35,6 +35,8 @@ from src.infrastructure.repositorio_cadastros_sql import (
     RepositorioApiKeysSql,
     RepositorioAplicacoesSql,
 )
+from src.infrastructure.repositorio_notificacoes import RepositorioNotificacoes
+from src.infrastructure.repositorio_notificacoes_sql import RepositorioNotificacoesSql
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
@@ -46,10 +48,11 @@ TITULO = "Hub Unificado de Notificações"
 DESCRICAO = "API/Middleware de envio de notificações para múltiplos canais"
 
 
-def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotificacao:
+def _criar_caso_uso_padrao(repositorio: RepositorioTentativas, notificacoes: RepositorioNotificacoes) -> EnviarNotificacao:
     """Caso de uso com dependências padrão (produção)."""
     return EnviarNotificacao(
         repositorio=repositorio,
+        notificacoes=notificacoes,
         adaptadores={
             "discord": DiscordAdapter(webhook_padrao=os.environ.get("DISCORD_WEBHOOK_URL")),
             "email": EmailAdapter(config=ConfigSmtp.do_ambiente()),
@@ -104,7 +107,8 @@ def criar_app(
     # Um só banco para tudo: `DATABASE_URL` (PostgreSQL no Render) ou o SQLite local `hub.db`.
     app.state.engine = criar_engine(os.environ.get("DATABASE_URL"))
     repositorio = repositorio if repositorio is not None else RepositorioTentativasSql(app.state.engine)
-    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.notificacoes = RepositorioNotificacoesSql(app.state.engine)
+    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio, app.state.notificacoes)
     app.state.historico = GerenciadorHistorico(repositorio)
     _montar_autenticacao(app, administradores)
     _montar_cadastros(app, autenticador)
