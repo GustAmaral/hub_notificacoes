@@ -14,7 +14,8 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 
 | Variável | Uso | Desenvolvimento local |
 |---|---|---|
-| `ADMIN_TOKEN` | Token do administrador (header `X-Admin-Token`). Sem ela, `/historico` e `/estatisticas` negam tudo | `export ADMIN_TOKEN=dev` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Primeiro administrador, criado na subida só se ainda não houver nenhum (#65). Senha com 8+ caracteres; guardada só como hash scrypt | `export ADMIN_EMAIL=admin@hub.local ADMIN_PASSWORD=troque-esta-senha` |
+| `SECRET_KEY` | Chave que assina o cookie de sessão do painel (#66). Sem ela, uma chave aleatória por processo: as sessões caem a cada reinício | `export SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(32))")` |
 | `HUB_API_KEYS` | Chaves de cliente (header `X-API-Key`), separadas por vírgula. Sem ela, `POST /notificacoes` recusa tudo com `401` | `export HUB_API_KEYS=chave-dev-1,chave-dev-2` |
 | `DISCORD_WEBHOOK_URL` | Webhook usado quando um envio para o Discord não informa `destino` (A6). Também precisa ser `https://discord.com/api/webhooks/...`. É credencial: só no painel do Render, nunca em commit | opcional |
 | `SMTP_HOST` | Servidor SMTP do canal e-mail (B8). **Sem ela, o e-mail é simulado** (sempre "entregue", nada sai) | opcional |
@@ -25,7 +26,7 @@ Mudanças neste contrato exigem acordo entre as duas pessoas e atualização des
 | `DATABASE_URL` | Banco das tentativas. No Render, a Internal Database URL do PostgreSQL (`postgres://...` é aceita e convertida para o driver psycopg). Sem ela, SQLite local `hub.db` | — (usa `hub.db`) |
 | `RENDER_GIT_COMMIT` | Definida pelo Render; aparece em `/versao` | — (mostra `local`) |
 
-Rodar localmente: `ADMIN_TOKEN=dev HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
+Rodar localmente: `ADMIN_EMAIL=admin@hub.local ADMIN_PASSWORD=troque-esta-senha HUB_API_KEYS=chave-dev-1 uvicorn src.api.main:app --reload` e abrir
 `http://localhost:8000/painel/`. As variáveis são lidas na inicialização; depois de mudá-las, reinicie o servidor.
 
 ## Endpoints
@@ -36,8 +37,25 @@ Sem autenticação. `200` `{"status": "ok"}`.
 ### `GET /versao`
 Sem autenticação. `200` `{"versao": "0.1.0", "commit": "<sha ou local>"}`.
 
+### Autenticação do painel (#66, RF15, UC10)
+As rotas do painel exigem a **sessão do administrador**, um cookie `hub_sessao` `HttpOnly`, `Secure` e
+`SameSite=Strict`, assinado com `SECRET_KEY` e válido por 8 h. Sem sessão, com cookie adulterado,
+expirado ou encerrado: `401`. `/docs` e `/openapi.json` continuam públicos (D5).
+
+- `POST /auth/login` com `{"email": "...", "senha": "..."}`: `200` `{"id": "...", "email": "..."}` e o
+  cookie; `401` "Credenciais inválidas" (mesma resposta para e-mail desconhecido e senha errada);
+  `429` com `Retry-After` depois de 5 senhas erradas seguidas para o mesmo e-mail (bloqueio de 5 min).
+- `POST /auth/logout`: `204`; apaga o cookie e encerra a sessão.
+- `GET /auth/me`: `200` `{"id": "...", "email": "..."}` ou `401`.
+
+Com `curl`, guarde o cookie num arquivo:
+```bash
+curl -c sessao.txt -H "Content-Type: application/json" -d '{"email": "admin@hub.local", "senha": "troque-esta-senha"}' https://<host>/auth/login
+curl -b sessao.txt "https://<host>/historico?canal=email"
+```
+
 ### `GET /historico`
-Header `X-Admin-Token`. Query opcional: `canal`, `status` (`entregue` ou `falhou`), `limite` (1 a 500, padrão 50).
+Sessão do administrador. Query opcional: `canal`, `status` (`entregue` ou `falhou`), `limite` (1 a 500, padrão 50).
 Mais recentes primeiro. `200`:
 ```json
 [
@@ -46,13 +64,13 @@ Mais recentes primeiro. `200`:
    "timestamp": "2026-12-07T14:02:11+00:00"}
 ]
 ```
-`401` se o token faltar ou estiver errado; `422` se `status` ou `limite` forem inválidos.
+`401` sem sessão válida; `422` se `status` ou `limite` forem inválidos.
 O destino completo nunca é devolvido. `destino_mascarado` mostra só o host e os 4 últimos caracteres de
 uma URL (`discord.com/…/a1b2`), a primeira letra e o domínio de um e-mail (`c***@exemplo.com`) e os 4
 últimos caracteres de outros destinos (`…a1b2`).
 
 ### `GET /estatisticas`
-Header `X-Admin-Token`. `200`:
+Sessão do administrador. `200`:
 ```json
 {"total": 4, "taxa_sucesso": 0.75, "latencia_media_ms": 1086.4,
  "latencia_maxima_ms": 5012.0, "canal_mais_usado": "discord",
