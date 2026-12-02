@@ -82,6 +82,9 @@ h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
 .marca-nome { font-weight: 700; font-size: 1.1rem; }
 .marca-sub { color: var(--texto-suave); font-size: 0.85rem; }
 
+.topo-acoes { display: flex; align-items: center; gap: 1rem; }
+.topo-acoes[hidden] { display: none; }
+
 .abas { display: flex; gap: 0.25rem; }
 
 .aba {
@@ -122,6 +125,57 @@ h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
 
 .estado { color: var(--texto-suave); margin: 0; text-align: center; padding: 1.5rem 0; }
 
+/* --- formulários, botões e avisos --- */
+
+.campo { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 1rem; }
+.campo-rotulo { font-weight: 600; font-size: 0.9rem; }
+.campo-ajuda { color: var(--texto-suave); font-size: 0.8rem; }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--destaque);
+  outline-offset: 0;
+  border-color: var(--destaque);
+}
+
+.botao {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  padding: 0.55rem 1.1rem;
+  cursor: pointer;
+}
+
+.botao:disabled { opacity: 0.6; cursor: progress; }
+.botao:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.botao-primario { background: var(--destaque); color: #fff; }
+.botao-primario:hover:not(:disabled) { background: var(--destaque-forte); }
+.botao-discreto { background: transparent; color: var(--texto-suave); border-color: var(--borda); }
+.botao-discreto:hover { color: var(--texto); }
+
+.aviso { border-radius: 8px; padding: 0.6rem 0.8rem; margin: 0 0 1rem; font-size: 0.9rem; }
+.aviso-erro { background: var(--erro-suave); color: var(--erro); }
+.aviso-sucesso { background: var(--sucesso-suave); color: var(--sucesso); }
+.aviso-info { background: var(--destaque-suave); color: var(--texto); }
+
+code { font-family: var(--fonte-mono); font-size: 0.9em; }
+
+/* --- login --- */
+
+.tela-login { display: flex; justify-content: center; padding-top: 2rem; }
+.tela-login[hidden] { display: none; }
+.login { width: 100%; max-width: 420px; }
+.login .botao { width: 100%; }
+
 /* --- rodapé --- */
 
 .rodape {
@@ -146,4 +200,5 @@ h2 { font-size: 1.05rem; margin: 0 0 0.75rem; }
 @media (max-width: 640px) {
   .marca-sub { display: none; }
   .aba { padding: 0.75rem 0.6rem; }
+  .topo-acoes { width: 100%; justify-content: space-between; }
 }

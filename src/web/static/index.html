@@ -6,6 +6,7 @@
   <title>Hub Unificado — Painel</title>
   <link rel="stylesheet" href="app.css">
   <script src="app.js" defer></script>
+  <script src="login.js" defer></script>
 </head>
 <body>
   <header class="topo">
@@ -15,15 +16,31 @@
         <span class="marca-nome">Hub Unificado</span>
         <span class="marca-sub">Painel de notificações</span>
       </div>
-      <nav class="abas" role="tablist" aria-label="Seções do painel">
-        <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
-        <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
-        <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
-      </nav>
+      <div class="topo-acoes" id="topo-acoes" hidden>
+        <nav class="abas" role="tablist" aria-label="Seções do painel">
+          <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
+          <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
+          <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
+        </nav>
+        <button type="button" class="botao botao-discreto" id="botao-sair">Sair</button>
+      </div>
     </div>
   </header>
 
   <main class="conteudo">
+    <section class="tela-login" id="tela-login" hidden>
+      <form class="cartao login" id="form-login" novalidate>
+        <h1>Entrar no painel</h1>
+        <p class="tela-descricao">Informe o token de administrador (variável <code>ADMIN_TOKEN</code> do servidor).</p>
+        <label class="campo">
+          <span class="campo-rotulo">Token de administrador</span>
+          <input type="password" id="login-token" name="token" autocomplete="current-password" required>
+        </label>
+        <p class="aviso aviso-erro" id="login-erro" role="alert" hidden></p>
+        <button type="submit" class="botao botao-primario" id="login-entrar">Entrar</button>
+      </form>
+    </section>
+
     <section class="tela" id="tela-enviar" role="tabpanel" aria-labelledby="aba-enviar" hidden>
       <h1>Enviar notificação</h1>
       <p class="tela-descricao">Dispara uma notificação pelo Hub para o Discord ou para um e-mail.</p>

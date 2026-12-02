@@ -1,16 +1,50 @@
-/* Núcleo do painel: navegação por abas e versão no rodapé.
+/* Núcleo do painel: sessão do administrador, navegação por abas e versão.
  *
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
  * e é ativada pelo hash da URL (#enviar, #historico, #estatisticas), o que
- * mantém a aba depois de recarregar a página.
+ * mantém a aba depois de recarregar a página. Sem token de administrador
+ * na sessão, nenhuma tela abre: só o formulário de login aparece.
  */
 "use strict";
 
 const Painel = (() => {
   const TELAS = ["enviar", "historico", "estatisticas"];
   const TELA_PADRAO = "enviar";
+  const CHAVE_TOKEN = "hub.adminToken";
   const ganchos = {};
   let telaAberta = null;
+  let aoDeslogar = () => {};
+
+  // --- sessão (token guardado só nesta aba do navegador) ---
+
+  const sessao = {
+    token: () => window.sessionStorage.getItem(CHAVE_TOKEN),
+    entrar(token) {
+      window.sessionStorage.setItem(CHAVE_TOKEN, token);
+      atualizarSessao();
+    },
+    sair(motivo) {
+      window.sessionStorage.removeItem(CHAVE_TOKEN);
+      atualizarSessao(motivo);
+    },
+    aoDeslogar(callback) {
+      aoDeslogar = callback;
+    },
+  };
+
+  function atualizarSessao(motivo) {
+    const logado = Boolean(sessao.token());
+    document.getElementById("topo-acoes").hidden = !logado;
+    document.getElementById("tela-login").hidden = logado;
+    if (logado) {
+      abrirTela(telaDoHash());
+    } else {
+      fecharTelas();
+      aoDeslogar(motivo);
+    }
+  }
+
+  // --- telas e abas ---
 
   function registrarTela(nome, gancho) {
     ganchos[nome] = gancho;
@@ -22,8 +56,15 @@ const Painel = (() => {
     return TELAS.includes(nome) ? nome : TELA_PADRAO;
   }
 
+  function fecharTelas() {
+    if (telaAberta) ganchos[telaAberta]?.aoSair?.();
+    telaAberta = null;
+    for (const tela of TELAS) document.getElementById(`tela-${tela}`).hidden = true;
+  }
+
   function abrirTela(nome) {
-    if (telaAberta && telaAberta !== nome && ganchos[telaAberta]?.aoSair) ganchos[telaAberta].aoSair();
+    if (!sessao.token()) return;
+    if (telaAberta && telaAberta !== nome) ganchos[telaAberta]?.aoSair?.();
     for (const tela of TELAS) {
       const ativa = tela === nome;
       document.getElementById(`tela-${tela}`).hidden = !ativa;
@@ -32,6 +73,8 @@ const Painel = (() => {
     telaAberta = nome;
     ganchos[nome]?.aoAbrir?.();
   }
+
+  // --- rodapé ---
 
   async function carregarVersao() {
     const alvo = document.getElementById("versao");
@@ -50,11 +93,12 @@ const Painel = (() => {
 
   function iniciar() {
     window.addEventListener("hashchange", () => abrirTela(telaDoHash()));
-    abrirTela(telaDoHash());
+    document.getElementById("botao-sair").addEventListener("click", () => sessao.sair());
+    atualizarSessao();
     carregarVersao();
   }
 
   document.addEventListener("DOMContentLoaded", iniciar);
 
-  return { registrarTela, abrirTela };
+  return { registrarTela, abrirTela, sessao };
 })();
