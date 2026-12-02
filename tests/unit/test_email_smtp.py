@@ -135,6 +135,17 @@ class TestDestino:
     def test_aceita_endereco_valido(self):
         EmailAdapter().validar_destino("ana.silva+hub@exemplo.com.br")
 
+    @pytest.mark.parametrize("destino", ["joão@exemplo.com", "ana@exemplo.com.bŕ"])
+    def test_recusa_endereco_com_acento_no_aceite(self, destino):
+        # Sem SMTPUTF8 a entrega falharia sempre, depois de já ter respondido 202.
+        with pytest.raises(DestinoInvalidoErro, match="ASCII"):
+            EmailAdapter().validar_destino(destino)
+
+    def test_repr_da_configuracao_nao_mostra_a_senha(self):
+        assert CONFIG.senha
+        assert CONFIG.senha not in repr(CONFIG)
+        assert CONFIG.host in repr(CONFIG)
+
     def test_mensagem_formatada_e_rfc_valida(self):
         texto = EmailAdapter().formatar("Corpo", "ana@exemplo.com")
         mensagem = Parser(policy=policy.default).parsestr(texto)

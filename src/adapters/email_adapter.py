@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 import smtplib
 import ssl
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email import policy
 from email.message import EmailMessage
 from email.parser import Parser
@@ -34,7 +34,7 @@ class ConfigSmtp:
     host: str
     porta: int
     usuario: str
-    senha: str
+    senha: str = field(repr=False)  # credencial: fora de logs e tracebacks
     remetente: str
     seguranca: str
 
@@ -98,6 +98,9 @@ class EmailAdapter(CanalAdapter):
             Email(destino)
         except ValueError as exc:
             raise DestinoInvalidoErro("Destino de e-mail inválido: use um endereço como nome@dominio.com") from exc
+        if not destino.isascii():
+            # Sem SMTPUTF8 o envio falharia sempre depois do 202; melhor recusar no aceite.
+            raise DestinoInvalidoErro("Destino de e-mail inválido: use só caracteres ASCII (sem acentos)")
 
     def formatar(self, conteudo: str, destino: str) -> str:
         """Monta a mensagem completa (cabeçalhos e corpo em UTF-8)."""

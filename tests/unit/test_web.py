@@ -78,6 +78,8 @@ def test_tela_historico_tem_filtros_tabela_e_atualizacao_automatica():
 
     js = _run(_get("/painel/historico.js")).text
     assert "/historico?" in js and "5000" in js
+    # Troca de filtro com carga em andamento: força a carga nova e descarta a resposta antiga.
+    assert "carregar({ forcar: true })" in js and "minha === geracao" in js
     assert ".badge-entregue" in _run(_get("/painel/app.css")).text
 
 
