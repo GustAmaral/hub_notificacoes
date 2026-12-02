@@ -15,19 +15,17 @@
 <body>
   <header class="topo" id="topo" hidden>
     <div class="topo-conteudo">
-      <div class="marca">
-        <span class="marca-icone" aria-hidden="true">◆</span>
-        <span class="marca-nome">Hub Unificado</span>
-        <span class="marca-sub">Painel de notificações</span>
-      </div>
-      <div class="topo-acoes" id="topo-acoes" hidden>
-        <nav class="abas" role="tablist" aria-label="Seções do painel">
-          <a class="aba" href="#aplicacoes" id="aba-aplicacoes" role="tab" aria-controls="tela-aplicacoes">Aplicações</a>
-          <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
-          <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
-          <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
-        </nav>
-        <button type="button" class="botao botao-discreto" id="botao-sair">Sair</button>
+      <span class="marca-nome">Hub Unificado</span>
+      <nav class="abas" role="tablist" aria-label="Seções do painel">
+        <a class="aba" href="#aplicacoes" id="aba-aplicacoes" role="tab" aria-controls="tela-aplicacoes">Aplicações</a>
+        <a class="aba" href="#enviar" id="aba-enviar" role="tab" aria-controls="tela-enviar">Enviar</a>
+        <a class="aba" href="#historico" id="aba-historico" role="tab" aria-controls="tela-historico">Histórico</a>
+        <a class="aba" href="#estatisticas" id="aba-estatisticas" role="tab" aria-controls="tela-estatisticas">Estatísticas</a>
+      </nav>
+      <div class="usuario">
+        <span id="usuario-atual" title="Administrador logado"></span>
+        <span class="usuario-separador" aria-hidden="true">|</span>
+        <button type="button" class="link-sair" id="botao-sair">Sair</button>
       </div>
     </div>
   </header>

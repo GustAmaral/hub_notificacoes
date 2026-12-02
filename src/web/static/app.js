@@ -3,8 +3,10 @@
  * Cada tela se registra com Painel.registrarTela(nome, { aoAbrir, aoSair })
  * e é ativada pelo hash da URL (#aplicacoes, #enviar, #historico,
  * #estatisticas), o que mantém a aba depois de recarregar a página. O que
- * vem depois de uma barra (#aplicacoes/nova) fica para a própria tela. Sem token de administrador
- * na sessão, nenhuma tela abre: só o formulário de login aparece.
+ * vem depois de uma barra (#aplicacoes/nova) fica para a própria tela.
+ * A sessão é o cookie HttpOnly que a API grava no login (#66): o
+ * JavaScript não guarda nenhum token, só pergunta a /auth/me quem está
+ * logado. Sem sessão, só o login (E01) aparece.
  */
 "use strict";
 
@@ -115,13 +117,12 @@ const Painel = (() => {
 
   const MOTIVO_401 = "Sua sessão expirou. Entre de novo.";
 
-  /* Chamada a uma rota de administrador (GET por padrão; `metodo` e `dados`
-   * para gravar, com `dados` enviados em JSON). Devolve o JSON ou lança um
-   * Error com `status` (0 quando a API não respondeu). Um 401 encerra a
-   * sessão e volta ao login. */
+  /* Chamada a uma rota do painel com a sessão (o cookie vai sozinho). GET
+   * por padrão; `metodo` e `dados` para gravar, com `dados` em JSON. Devolve
+   * o JSON ou lança um Error com `status` (0 quando a API não respondeu).
+   * Um 401 encerra a sessão e volta ao login. */
   async function apiAdmin(caminho, { metodo = "GET", dados } = {}) {
-    const headers = { "X-Admin-Token": sessao.token() || "" };
-    if (dados !== undefined) headers["Content-Type"] = "application/json";
+    const headers = dados === undefined ? {} : { "Content-Type": "application/json" };
     const body = dados === undefined ? undefined : JSON.stringify(dados);
     let resposta;
     try {
