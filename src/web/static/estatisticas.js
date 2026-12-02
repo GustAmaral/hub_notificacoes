@@ -52,25 +52,54 @@
     return li;
   }
 
+  let carregouAlgumaVez = false;
+
+  /* Mensagem no lugar das barras: tipo "carregando", "vazio" ou "erro". */
+  function mostrarEstado(texto, tipo = "vazio") {
+    const estado = $("estatisticas-estado");
+    estado.textContent = texto;
+    estado.className = `estado estado-${tipo}`;
+    estado.hidden = !texto;
+  }
+
+  /* Faixa acima dos cartões: a API falhou, mas os números antigos continuam. */
+  function mostrarAviso(texto) {
+    $("estatisticas-aviso").textContent = texto;
+    $("estatisticas-aviso").hidden = !texto;
+  }
+
   function preencherBarras(est) {
     const canais = Object.entries(est.total_por_canal).sort((a, b) => b[1] - a[1]);
     $("estatisticas-barras").replaceChildren(...canais.map(([c, n]) => linhaDeCanal(c, n, est.total)));
     const mais = est.canal_mais_usado;
     $("estatisticas-canal-mais-usado").textContent = mais ? `Canal mais usado: ${NOMES_CANAL[mais] || mais}` : "";
-    $("estatisticas-estado").textContent = canais.length ? "" : "Nenhum envio registrado ainda.";
-    $("estatisticas-estado").hidden = canais.length > 0;
+    mostrarEstado(canais.length ? "" : "Nenhum envio registrado ainda. Envie uma notificação pela aba Enviar.");
+  }
+
+  function tratarErro(erro) {
+    const causa = erro.status === 0 ? "Sem conexão com a API." : `A API não devolveu as estatísticas (${erro.message}).`;
+    if (carregouAlgumaVez) {
+      mostrarAviso(`${causa} Os números abaixo podem estar desatualizados. Use Atualizar para tentar de novo.`);
+    } else {
+      mostrarEstado(`${causa} Use Atualizar para tentar de novo.`, "erro");
+    }
   }
 
   async function carregar() {
+    const kpis = $("estatisticas-kpis");
+    kpis.setAttribute("aria-busy", "true");
+    if (!carregouAlgumaVez) mostrarEstado("Carregando estatísticas…", "carregando");
     try {
       const est = await Painel.apiAdmin("/estatisticas");
       preencherCartoes(est);
       preencherBarras(est);
+      carregouAlgumaVez = true;
+      mostrarAviso("");
       $("estatisticas-atualizado").textContent = `Atualizado às ${new Date().toLocaleTimeString("pt-BR")}`;
     } catch (erro) {
-      $("estatisticas-barras").replaceChildren();
-      $("estatisticas-estado").textContent = `Não foi possível carregar as estatísticas: ${erro.message}`;
-      $("estatisticas-estado").hidden = false;
+      if (erro.status !== 401) tratarErro(erro); // 401: a sessão já voltou ao login
+    } finally {
+      kpis.removeAttribute("aria-busy");
     }
   }
 
