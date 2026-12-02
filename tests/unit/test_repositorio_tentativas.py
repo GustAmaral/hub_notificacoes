@@ -18,11 +18,11 @@ from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMem
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
 
-@pytest.fixture(params=["memoria", "sql"])
+@pytest.fixture(params=["memoria", "sqlite", pytest.param("postgres", marks=pytest.mark.postgres)])
 def repositorio(request):
     if request.param == "memoria":
         return RepositorioTentativasEmMemoria()
-    return RepositorioTentativasSql(criar_engine("sqlite://"))
+    return RepositorioTentativasSql(request.getfixturevalue(f"engine_{request.param}"))
 
 
 def _tres_tentativas():
@@ -60,14 +60,14 @@ class TestContratoDoRepositorio:
 
 
 
-def test_rn07_repositorio_sql_nao_oferece_como_apagar_tentativas():
-    repositorio = RepositorioTentativasSql(criar_engine("sqlite://"))
+def test_rn07_repositorio_sql_nao_oferece_como_apagar_tentativas(engine_sqlite):
+    repositorio = RepositorioTentativasSql(engine_sqlite)
     assert not hasattr(repositorio, "limpar")
 
 
 class TestPersistencia:
-    def test_rnf02_historico_sobrevive_a_reinicio(self, tmp_path):
-        url = f"sqlite:///{tmp_path / 'hub.db'}"
+    def test_rnf02_historico_sobrevive_a_reinicio(self, url_sqlite_arquivo):
+        url = url_sqlite_arquivo
         tentativa = _tres_tentativas()[1]
         RepositorioTentativasSql(criar_engine(url)).salvar(tentativa)
 
@@ -75,8 +75,8 @@ class TestPersistencia:
 
         assert depois_do_reinicio.listar() == [tentativa]
 
-    def test_rnf02_app_le_database_url_e_mantem_o_historico_entre_subidas(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'hub.db'}")
+    def test_rnf02_app_le_database_url_e_mantem_o_historico_entre_subidas(self, url_sqlite_arquivo, monkeypatch):
+        monkeypatch.setenv("DATABASE_URL", url_sqlite_arquivo)
         monkeypatch.setenv("HUB_API_KEYS", "chave")
         monkeypatch.setenv("ADMIN_TOKEN", "admin")
         corpo = {"canal": "email", "destino": "ana@exemplo.com", "conteudo": "Olá", "tipo": "alerta"}

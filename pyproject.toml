@@ -45,6 +45,9 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v"
+markers = [
+    "postgres: precisa de um PostgreSQL real em TEST_POSTGRES_URL (job do CI); sem a variável, é pulado",
+]
 
 [tool.setuptools]
 packages = ["src"]

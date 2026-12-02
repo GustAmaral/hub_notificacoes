@@ -1,6 +1,7 @@
 """Fixtures compartilhadas para a suíte de testes unitários."""
 
 import os
+from pathlib import Path
 
 # Antes de qualquer import de src.api.main (que monta um app no import): os
 # testes usam SQLite em memória e nunca tocam o hub.db real nem um banco
@@ -9,6 +10,9 @@ os.environ["DATABASE_URL"] = "sqlite://"
 
 import httpx
 import pytest
+from sqlalchemy import create_engine
+
+from src.infrastructure.banco import criar_engine, metadados, normalizar_url
 
 from src.domain.value_objects import Email, Canal, APIKey, Conteudo
 from src.domain.entidades import Notificacao, Tentativa, StatusTentativa
@@ -23,6 +27,61 @@ from src.adapters.base import CanalAdapter
 from src.adapters.discord_adapter import DiscordAdapter
 from src.adapters.email_adapter import EmailAdapter
 from src.infrastructure.repositorio_tentativas import RepositorioTentativasEmMemoria
+
+
+HUB_DB = Path(__file__).resolve().parent.parent / "hub.db"
+
+
+def _estado_hub_db():
+    return HUB_DB.stat().st_mtime_ns if HUB_DB.exists() else None
+
+
+def pytest_sessionstart(session):
+    session.config.estado_hub_db = _estado_hub_db()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """Falha a suíte se algum teste criou ou alterou o hub.db real."""
+    if _estado_hub_db() != session.config.estado_hub_db:
+        escritor = session.config.get_terminal_writer()
+        escritor.line()
+        escritor.line("ERRO: a suíte criou ou alterou o hub.db real; use as fixtures de banco do conftest.", red=True)
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+# --- fixtures de banco ---
+
+
+@pytest.fixture
+def engine_sqlite():
+    """SQLite novo em memória, com o esquema criado; um por teste."""
+    engine = criar_engine("sqlite://")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def url_sqlite_arquivo(tmp_path):
+    """URL de um SQLite em arquivo temporário, para testes que reiniciam a app."""
+    return f"sqlite:///{tmp_path / 'hub.db'}"
+
+
+@pytest.fixture
+def engine_postgres():
+    """PostgreSQL real, só no job do CI que define TEST_POSTGRES_URL.
+
+    Recria o esquema a cada teste para pegar diferenças de dialeto
+    (booleanos, datas, maiúsculas e minúsculas) sem estado entre testes.
+    """
+    url = os.environ.get("TEST_POSTGRES_URL")
+    if not url:
+        pytest.skip("TEST_POSTGRES_URL não definida: roda só no job PostgreSQL do CI")
+    engine = create_engine(normalizar_url(url), pool_pre_ping=True)
+    metadados.drop_all(engine)
+    metadados.create_all(engine)
+    yield engine
+    metadados.drop_all(engine)
+    engine.dispose()
 
 
 @pytest.fixture(autouse=True)
