@@ -90,7 +90,9 @@ mantê-las em faixas saudáveis:
    `postgresql+psycopg://`, com `pool_pre_ping` porque o Render gratuito derruba conexões ociosas); sem
    ela, SQLite local `hub.db`. Um único repositório é compartilhado pelo envio e pelas consultas
    (`criar_app`). O repositório SQL não altera nem apaga tentativas (RN07, RNF05). **Sem Alembic no MVP:** o esquema é criado na subida (`create_all`), que não altera
-   tabelas existentes; mudar uma coluna depois exige recriar a tabela (ou adotar Alembic).
+   tabelas existentes. Coluna nova em tabela que já existe em produção entra em `COLUNAS_NOVAS`
+   (`banco.py`): a subida roda o `ALTER TABLE ... ADD COLUMN` só se ela faltar (foi assim com
+   `tentativas.entrega_id`, no #77). Mudar ou apagar coluna ainda exige recriar a tabela (ou adotar Alembic).
 3. **API Keys persistidas (#71, #73).** O cliente envia a chave no header `X-API-Key`; o Hub guarda só o
    SHA-256 e o prefixo (RNF03) e procura pelo hash. O `AutenticadorDeChaves` (`src/application/autenticador.py`)
    recusa chave inexistente, revogada, expirada ou de aplicação desativada (401, RN01, RN06), canal fora da
@@ -99,8 +101,10 @@ mantê-las em faixas saudáveis:
    aplicações e gera chaves (#69, #72). Nenhuma chave fica no código nem em variável de ambiente.
    Aplicações, chaves e administradores ficam no mesmo banco das tentativas (`repositorio_cadastros_sql.py`,
    #113), com os mesmos testes de contrato das versões em memória.
-4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida e cria a
-   notificação sem rede, e `entregar` chama o provedor e registra a tentativa. O endpoint responde 202
+4. **Envio em segundo plano (RNF01).** O caso de uso tem duas etapas: `aceitar` valida, grava a
+   notificação e uma Entrega Enfileirada por canal, sem rede; `entregar` leva cada entrega a EmEnvio, chama
+   o provedor, grava Entregue ou Falhou e registra a tentativa ligada à entrega (`entrega_id`, #77).
+   Notificações e entregas ficam nas tabelas `notificacoes` e `entregas` (`repositorio_notificacoes_sql.py`). O endpoint responde 202
    logo depois de `aceitar` e agenda `entregar` em `BackgroundTasks`. As tarefas rodam no mesmo
    processo: se o servidor cair antes da entrega, ela se perde. A fila persistente (RNF02) e o reenvio
    automático (UC06) ficam para a próxima fase.

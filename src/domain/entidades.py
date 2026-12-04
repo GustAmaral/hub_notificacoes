@@ -7,9 +7,11 @@ problemas de concorrência.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import dataclasses
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
+from typing import Optional
 from uuid import uuid4
 
 from src.domain.value_objects import Rota
@@ -47,6 +49,11 @@ class Tentativa:
     latencia_ms: float
     erro: str | None
     timestamp: str
+    entrega_id: Optional[str] = None  # None nas tentativas gravadas antes do #77
+
+    def da_entrega(self, entrega_id: str) -> "Tentativa":
+        """Cópia ligada à Entrega que fez a tentativa (#77)."""
+        return dataclasses.replace(self, entrega_id=entrega_id)
 
     @classmethod
     def registrar_sucesso(cls, canal: str, destino: str, latencia_ms: float) -> "Tentativa":
@@ -86,6 +93,12 @@ class Notificacao:
     conteudo: str
     tipo: str
     status: StatusNotificacao
+    aplicacao_id: Optional[str] = None  # dona da API Key que enviou (#77; E07 e Q07)
+    criada_em: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    def da_aplicacao(self, aplicacao_id: Optional[str]) -> "Notificacao":
+        """Cópia que registra a aplicação dona da chave usada no envio."""
+        return dataclasses.replace(self, aplicacao_id=aplicacao_id)
 
     @classmethod
     def nova(cls, *, api_key: str, rota: Rota, conteudo: str, tipo: str) -> "Notificacao":

@@ -15,11 +15,20 @@ from typing import Optional
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from src.api import rotas_admin, rotas_api_keys, rotas_aplicacoes, rotas_auth, rotas_notificacoes, rotas_sistema
+from src.api import (
+    rotas_admin,
+    rotas_api_keys,
+    rotas_aplicacoes,
+    rotas_auth,
+    rotas_consulta_notificacoes,
+    rotas_notificacoes,
+    rotas_sistema,
+)
 from src.api.rotas_notificacoes import NotificacaoRequest, NotificacaoResponse
 from src.application.administradores import garantir_primeiro_administrador
 from src.application.autenticador import AutenticadorDeChaves
 from src.application.caso_uso import EnviarNotificacao
+from src.application.consulta_notificacoes import ConsultaNotificacoes
 from src.application.limitador import LimitadorDeRequisicoes
 from src.application.gerenciador_historico import GerenciadorHistorico
 from src.application.gestao_api_keys import GestaoApiKeys
@@ -35,6 +44,8 @@ from src.infrastructure.repositorio_cadastros_sql import (
     RepositorioApiKeysSql,
     RepositorioAplicacoesSql,
 )
+from src.infrastructure.repositorio_notificacoes import RepositorioNotificacoes
+from src.infrastructure.repositorio_notificacoes_sql import RepositorioNotificacoesSql
 from src.infrastructure.repositorio_tentativas import RepositorioTentativas
 from src.infrastructure.repositorio_tentativas_sql import RepositorioTentativasSql
 
@@ -46,10 +57,11 @@ TITULO = "Hub Unificado de Notificações"
 DESCRICAO = "API/Middleware de envio de notificações para múltiplos canais"
 
 
-def _criar_caso_uso_padrao(repositorio: RepositorioTentativas) -> EnviarNotificacao:
+def _criar_caso_uso_padrao(repositorio: RepositorioTentativas, notificacoes: RepositorioNotificacoes) -> EnviarNotificacao:
     """Caso de uso com dependências padrão (produção)."""
     return EnviarNotificacao(
         repositorio=repositorio,
+        notificacoes=notificacoes,
         adaptadores={
             "discord": DiscordAdapter(webhook_padrao=os.environ.get("DISCORD_WEBHOOK_URL")),
             "email": EmailAdapter(config=ConfigSmtp.do_ambiente()),
@@ -83,7 +95,9 @@ def _montar_cadastros(app: FastAPI, autenticador: Optional[AutenticadorDeChaves]
     app.state.autenticador = autenticador or AutenticadorDeChaves(
         chaves=app.state.api_keys, aplicacoes=app.state.aplicacoes, limitador=LimitadorDeRequisicoes()
     )
-    for rotas in (rotas_aplicacoes, rotas_api_keys):
+    app.state.consulta_notificacoes = ConsultaNotificacoes(app.state.notificacoes, app.state.tentativas,
+                                                           app.state.aplicacoes)
+    for rotas in (rotas_aplicacoes, rotas_api_keys, rotas_consulta_notificacoes):
         app.include_router(rotas.router)
 
 
@@ -104,7 +118,9 @@ def criar_app(
     # Um só banco para tudo: `DATABASE_URL` (PostgreSQL no Render) ou o SQLite local `hub.db`.
     app.state.engine = criar_engine(os.environ.get("DATABASE_URL"))
     repositorio = repositorio if repositorio is not None else RepositorioTentativasSql(app.state.engine)
-    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio)
+    app.state.tentativas = repositorio
+    app.state.notificacoes = RepositorioNotificacoesSql(app.state.engine)
+    app.state.caso_uso = caso_uso or _criar_caso_uso_padrao(repositorio, app.state.notificacoes)
     app.state.historico = GerenciadorHistorico(repositorio)
     _montar_autenticacao(app, administradores)
     _montar_cadastros(app, autenticador)

@@ -33,10 +33,16 @@ class RepositorioTentativasSql(RepositorioTentativas):
                 latencia_ms=tentativa.latencia_ms,
                 erro=tentativa.erro,
                 timestamp=tentativa.timestamp,
+                entrega_id=tentativa.entrega_id,
             ))
 
     def listar(self) -> List[Tentativa]:
         consulta = select(tentativas).order_by(tentativas.c.seq)
+        with self._engine.connect() as conexao:
+            return [_para_tentativa(linha) for linha in conexao.execute(consulta)]
+
+    def da_entrega(self, entrega_id: str) -> List[Tentativa]:
+        consulta = select(tentativas).where(tentativas.c.entrega_id == entrega_id).order_by(tentativas.c.seq)
         with self._engine.connect() as conexao:
             return [_para_tentativa(linha) for linha in conexao.execute(consulta)]
 
@@ -60,4 +66,5 @@ def _para_tentativa(linha) -> Tentativa:
         latencia_ms=linha.latencia_ms,
         erro=linha.erro,
         timestamp=linha.timestamp,
+        entrega_id=linha.entrega_id,
     )
