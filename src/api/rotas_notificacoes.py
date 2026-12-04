@@ -104,7 +104,7 @@ def _autenticar_e_aceitar(estado, api_key: str, corpo: NotificacaoRequest):
     chave = estado.autenticador.autenticar(api_key, corpo.canal)
     entrada = EntradaNotificacao(  # a notificação guarda só o prefixo da chave (RNF03)
         api_key=chave.prefixo, canal=corpo.canal, destino=corpo.destino or "",
-        conteudo=corpo.conteudo, tipo=corpo.tipo,
+        conteudo=corpo.conteudo, tipo=corpo.tipo, aplicacao_id=chave.aplicacao_id,
     )
     return estado.caso_uso.aceitar(entrada)
 
